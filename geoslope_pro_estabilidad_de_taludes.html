@@ -1,0 +1,1603 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GeoSlope Pro - Análisis y Estabilidad de Taludes</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        navy: {
+                            800: '#1e3a8a',
+                            900: '#0f172a',
+                            950: '#090d16',
+                        },
+                        brand: {
+                            500: '#0284c7',
+                            600: '#0369a1',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Estilos personalizados complementarios */
+        body {
+            background-color: #f8fafc;
+            color: #1e293b;
+            font-family: 'Inter', system-ui, sans-serif;
+        }
+
+        .tab-active {
+            border-bottom: 3px solid #38bdf8;
+            color: #ffffff;
+            background-color: rgba(255, 255, 255, 0.08);
+        }
+
+        .tab-inactive {
+            color: #cbd5e1;
+            border-bottom: 3px solid transparent;
+        }
+
+        .tab-inactive:hover {
+            color: #ffffff;
+            background-color: rgba(255, 255, 255, 0.04);
+        }
+
+        .formula-box {
+            font-family: 'JetBrains Mono', monospace;
+            background-color: #f1f5f9;
+            border-left: 4px solid #0284c7;
+        }
+
+        /* Estilos optimizados para exportación PDF / Impresión */
+        @media print {
+            body {
+                background-color: #ffffff !important;
+                color: #000000 !important;
+                font-size: 11pt;
+            }
+            .no-print {
+                display: none !important;
+            }
+            .print-only {
+                display: block !important;
+            }
+            .card-shadow {
+                box-shadow: none !important;
+                border: 1px solid #cbd5e1 !important;
+            }
+            header {
+                background: #0f172a !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+            .page-break {
+                page-break-before: always;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- ENCABEZADO PROFESIONAL -->
+    <header class="bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 text-white shadow-lg border-b border-slate-800 sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between py-3.5 gap-3">
+                <!-- Logo y Título -->
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-xl bg-sky-500/20 border border-sky-400/40 flex items-center justify-center text-sky-400 shadow-inner shrink-0">
+                        <i class="fa-solid fa-mountain-sun text-xl"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-white">
+                                GeoSlope <span class="text-sky-400">Pro</span>
+                            </h1>
+                            <span class="text-[11px] font-mono uppercase tracking-wider bg-sky-500/20 text-sky-300 border border-sky-400/30 px-2 py-0.5 rounded-full">
+                                v2.6 · Geotecnia
+                            </span>
+                        </div>
+                        <p class="text-xs text-slate-300 mt-0.5">
+                            Análisis de Estabilidad de Taludes · Mecánica de Suelos Aplicada (Unidad VI)
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Acciones Rápidas -->
+                <div class="flex items-center gap-2 no-print self-start md:self-auto">
+                    <span class="hidden lg:inline-flex items-center gap-1.5 text-xs text-slate-300 bg-slate-800/80 px-3 py-1.5 rounded-lg border border-slate-700">
+                        <i class="fa-solid fa-graduation-cap text-sky-400"></i>
+                        Evidencia U-VI · 5VC
+                    </span>
+                    <button onclick="window.print()" class="inline-flex items-center gap-2 bg-sky-600 hover:bg-sky-500 text-white text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-lg shadow transition cursor-pointer">
+                        <i class="fa-solid fa-file-pdf"></i>
+                        <span>Imprimir / Guardar PDF</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- NAVEGACIÓN POR PESTAÑAS (Cubre todos los criterios de la tarea) -->
+            <nav class="flex overflow-x-auto no-scrollbar -mb-px space-x-1 no-print" aria-label="Secciones del Software">
+                <button id="tab-btn-calc" onclick="switchTab('calc')" class="tab-active whitespace-nowrap px-4 py-2.5 text-xs sm:text-sm font-semibold rounded-t-lg transition flex items-center gap-2 cursor-pointer">
+                    <i class="fa-solid fa-calculator text-sky-400"></i>
+                    <span>1. Software de Cálculo</span>
+                </button>
+                <button id="tab-btn-problems" onclick="switchTab('problems')" class="tab-inactive whitespace-nowrap px-4 py-2.5 text-xs sm:text-sm font-semibold rounded-t-lg transition flex items-center gap-2 cursor-pointer">
+                    <i class="fa-solid fa-list-check text-emerald-400"></i>
+                    <span>2. 10 Problemas (Suelo Friccionante)</span>
+                </button>
+                <button id="tab-btn-nomenclature" onclick="switchTab('nomenclature')" class="tab-inactive whitespace-nowrap px-4 py-2.5 text-xs sm:text-sm font-semibold rounded-t-lg transition flex items-center gap-2 cursor-pointer">
+                    <i class="fa-solid fa-table-columns text-amber-400"></i>
+                    <span>3. Nomenclatura de Taludes</span>
+                </button>
+                <button id="tab-btn-theory" onclick="switchTab('theory')" class="tab-inactive whitespace-nowrap px-4 py-2.5 text-xs sm:text-sm font-semibold rounded-t-lg transition flex items-center gap-2 cursor-pointer">
+                    <i class="fa-solid fa-book-open text-purple-400"></i>
+                    <span>4. Fallas, Prevención y Corrección</span>
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- CONTENIDO PRINCIPAL -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+        <!-- ===================================================================== -->
+        <!-- PESTAÑA 1: CALCULADORA DE ESTABILIDAD DE TALUDES                      -->
+        <!-- ===================================================================== -->
+        <section id="view-calc" class="space-y-6">
+            
+            <!-- Barra de Carga Rápida de los 10 Problemas -->
+            <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm no-print flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="flex items-center gap-2 text-xs sm:text-sm font-medium text-slate-700">
+                    <i class="fa-solid fa-bolt text-amber-500"></i>
+                    <span>Cargar caso de estudio (Problemas de Suelo Friccionante):</span>
+                </div>
+                <div class="flex flex-wrap gap-1.5" id="quick-load-buttons">
+                    <!-- Se generan dinámicamente del 1 al 10 -->
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                
+                <!-- PANEL IZQUIERDO: PARÁMETROS DE ENTRADA (5 columnas en lg) -->
+                <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm card-shadow overflow-hidden">
+                    <div class="bg-slate-800 text-white px-5 py-3.5 flex items-center justify-between">
+                        <div class="flex items-center gap-2">
+                            <i class="fa-solid fa-sliders text-sky-400"></i>
+                            <h2 class="font-bold text-sm sm:text-base">Parámetros Geotécnicos y Geométricos</h2>
+                        </div>
+                        <span id="loaded-case-badge" class="text-[11px] font-mono bg-slate-700 text-sky-300 px-2 py-0.5 rounded">Personalizado</span>
+                    </div>
+
+                    <form id="slope-form" onsubmit="event.preventDefault(); calculateSlope();" class="p-5 space-y-4">
+                        
+                        <!-- Selector de Método de Análisis -->
+                        <div>
+                            <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+                                Método de Análisis de Estabilidad
+                            </label>
+                            <select id="input-method" onchange="handleMethodChange()" class="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm font-medium text-slate-800 focus:border-sky-500 focus:bg-white focus:outline-none">
+                                <option value="infinite_granular">1. Talud Infinito - Suelo Friccionante (c = 0)</option>
+                                <option value="infinite_cohesive">2. Talud Infinito - Suelo Cohesivo-Friccionante (c - φ)</option>
+                                <option value="fellenius">3. Método Sueco / Fellenius (Falla Circular - Dovela)</option>
+                                <option value="taylor">4. Método de Taylor (Número de Estabilidad Ns)</option>
+                            </select>
+                        </div>
+
+                        <!-- Selector de Unidades -->
+                        <div class="grid grid-cols-2 gap-3 pt-1">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Sistema de Unidades</label>
+                                <select id="input-units" onchange="updateUnitLabels(); calculateSlope();" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm text-slate-800 focus:border-sky-500 focus:outline-none">
+                                    <option value="metric">Métrico (t/m³, t/m², m)</option>
+                                    <option value="si">Internacional (kN/m³, kPa, m)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">FS Mínimo Requerido</label>
+                                <input type="number" id="input-fs-req" value="1.50" step="0.05" min="1.0" max="5.0" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono text-slate-800 focus:border-sky-500 focus:outline-none">
+                            </div>
+                        </div>
+
+                        <hr class="border-slate-100">
+
+                        <!-- Geometría del Talud -->
+                        <div>
+                            <h3 class="text-xs font-bold uppercase tracking-wider text-sky-700 mb-2.5 flex items-center gap-1.5">
+                                <i class="fa-solid fa-ruler-combined"></i> Geometría del Talud
+                            </h3>
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-xs font-medium text-slate-700 mb-1">
+                                        Altura del Talud, <span class="font-mono font-bold">H</span> (m)
+                                    </label>
+                                    <input type="number" id="input-H" value="8.0" step="0.1" min="0.5" max="200" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono focus:border-sky-500 focus:outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-medium text-slate-700 mb-1">
+                                        Inclinación Talud, <span class="font-mono font-bold">β</span> (°)
+                                    </label>
+                                    <input type="number" id="input-beta" value="28" step="0.5" min="1" max="89" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono focus:border-sky-500 focus:outline-none">
+                                </div>
+                                <div id="field-z-container">
+                                    <label class="block text-xs font-medium text-slate-700 mb-1">
+                                        Prof. Plano Falla, <span class="font-mono font-bold">z</span> (m)
+                                    </label>
+                                    <input type="number" id="input-z" value="2.5" step="0.1" min="0.2" max="50" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono focus:border-sky-500 focus:outline-none">
+                                </div>
+                                <div id="field-alpha-container" class="hidden">
+                                    <label class="block text-xs font-medium text-slate-700 mb-1">
+                                        Ángulo Base Dovela, <span class="font-mono font-bold">α</span> (°)
+                                    </label>
+                                    <input type="number" id="input-alpha" value="22" step="0.5" min="1" max="85" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono focus:border-sky-500 focus:outline-none">
+                                </div>
+                            </div>
+                        </div>
+
+                        <hr class="border-slate-100">
+
+                        <!-- Propiedades Mecánicas del Suelo -->
+                        <div>
+                            <h3 class="text-xs font-bold uppercase tracking-wider text-sky-700 mb-2.5 flex items-center gap-1.5">
+                                <i class="fa-solid fa-layer-group"></i> Propiedades del Suelo
+                            </h3>
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-xs font-medium text-slate-700 mb-1">
+                                        Ángulo Fricción, <span class="font-mono font-bold">φ</span> (°)
+                                    </label>
+                                    <input type="number" id="input-phi" value="34" step="0.5" min="0" max="60" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono focus:border-sky-500 focus:outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-medium text-slate-700 mb-1">
+                                        Cohesión, <span class="font-mono font-bold">c</span> (<span class="unit-stress">t/m²</span>)
+                                    </label>
+                                    <input type="number" id="input-c" value="0" step="0.1" min="0" max="500" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono bg-slate-100 text-slate-500 focus:border-sky-500 focus:outline-none" readonly>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-medium text-slate-700 mb-1">
+                                        Peso Volumétrico, <span class="font-mono font-bold">γ</span> (<span class="unit-weight">t/m³</span>)
+                                    </label>
+                                    <input type="number" id="input-gamma" value="1.85" step="0.05" min="1.0" max="30" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono focus:border-sky-500 focus:outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-medium text-slate-700 mb-1">
+                                        Peso Vol. Saturado, <span class="font-mono font-bold">γ<sub>sat</sub></span> (<span class="unit-weight">t/m³</span>)
+                                    </label>
+                                    <input type="number" id="input-gamma-sat" value="2.05" step="0.05" min="1.2" max="32" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono focus:border-sky-500 focus:outline-none">
+                                </div>
+                            </div>
+                        </div>
+
+                        <hr class="border-slate-100">
+
+                        <!-- Condición Hidráulica / Nivel Freático -->
+                        <div>
+                            <h3 class="text-xs font-bold uppercase tracking-wider text-sky-700 mb-2.5 flex items-center gap-1.5">
+                                <i class="fa-solid fa-droplet"></i> Condición Hidráulica y Presión de Poro
+                            </h3>
+                            <div class="space-y-3">
+                                <div>
+                                    <label class="block text-xs font-medium text-slate-700 mb-1">Condición de Agua en el Talud</label>
+                                    <select id="input-water-cond" onchange="handleWaterChange()" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm text-slate-800 focus:border-sky-500 focus:outline-none">
+                                        <option value="dry">Talud Seco / Sin Nivel Freático (u = 0)</option>
+                                        <option value="seepage">Flujo Paralelo al Talud (m = z_w / z)</option>
+                                        <option value="submerged">Talud Totalmente Sumergido (m = 1.0)</option>
+                                        <option value="ru">Coeficiente de Presión de Poro (r_u)</option>
+                                    </select>
+                                </div>
+
+                                <div id="field-m-container" class="hidden">
+                                    <div class="flex justify-between text-xs font-medium text-slate-700 mb-1">
+                                        <span>Relación de saturación <span class="font-mono font-bold">m = z<sub>w</sub> / z</span>:</span>
+                                        <span id="m-val-display" class="font-mono font-bold text-sky-600">0.50</span>
+                                    </div>
+                                    <input type="range" id="input-m" value="0.50" step="0.05" min="0" max="1" oninput="document.getElementById('m-val-display').textContent = parseFloat(this.value).toFixed(2); calculateSlope();" class="w-full accent-sky-600 cursor-pointer">
+                                    <div class="flex justify-between text-[10px] text-slate-400 font-mono">
+                                        <span>0.0 (Seco)</span>
+                                        <span>0.5 (Medio)</span>
+                                        <span>1.0 (Saturado en superficie)</span>
+                                    </div>
+                                </div>
+
+                                <div id="field-ru-container" class="hidden">
+                                    <label class="block text-xs font-medium text-slate-700 mb-1">
+                                        Coeficiente de Presión de Poro, <span class="font-mono font-bold">r<sub>u</sub> = u / (γ·z)</span>
+                                    </label>
+                                    <input type="number" id="input-ru" value="0.25" step="0.05" min="0" max="0.60" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono focus:border-sky-500 focus:outline-none">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Botones de Acción -->
+                        <div class="pt-2 flex flex-col sm:flex-row gap-2.5 no-print">
+                            <button type="submit" class="flex-1 bg-sky-600 hover:bg-sky-700 text-white font-bold py-2.5 px-4 rounded-xl shadow-sm transition flex items-center justify-center gap-2 cursor-pointer">
+                                <i class="fa-solid fa-play"></i>
+                                <span>Calcular Estabilidad</span>
+                            </button>
+                            <button type="button" onclick="resetDefaults()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold py-2.5 px-3.5 rounded-xl transition flex items-center justify-center gap-1.5 text-sm cursor-pointer" title="Restaurar valores iniciales">
+                                <i class="fa-solid fa-rotate-left"></i>
+                                <span class="sm:hidden">Reiniciar</span>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- PANEL DERECHO: ESQUEMA GRÁFICO Y MEMORIA DE CÁLCULO (7 columnas en lg) -->
+                <div class="lg:col-span-7 space-y-6">
+                    
+                    <!-- TARJETA DE RESULTADO PRINCIPAL (KPIs) -->
+                    <div id="result-banner" class="bg-white rounded-2xl border-2 border-emerald-500 p-5 shadow-sm card-shadow transition-colors">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Factor de Seguridad Obtenido</span>
+                                    <span id="status-badge" class="px-2.5 py-0.5 rounded-full text-xs font-extrabold uppercase tracking-wide bg-emerald-100 text-emerald-800">
+                                        ESTABLE (Cumple FS)
+                                    </span>
+                                </div>
+                                <div class="flex items-baseline gap-3 mt-1">
+                                    <span id="res-fs" class="text-4xl sm:text-5xl font-extrabold font-mono text-slate-900">1.27</span>
+                                    <span class="text-sm text-slate-500 font-mono">vs FS<sub>req</sub> = <span id="res-fs-req">1.50</span></span>
+                                </div>
+                                <p id="res-summary-text" class="text-xs sm:text-sm text-slate-600 mt-1.5">
+                                    El talud no falla (FS &gt; 1.0), pero requiere mejora geométrica o drenaje para alcanzar FS ≥ 1.50.
+                                </p>
+                            </div>
+
+                            <!-- Métricas Secundarias -->
+                            <div class="grid grid-cols-2 sm:grid-cols-1 gap-2 sm:text-right border-t sm:border-t-0 sm:border-l border-slate-200 pt-3 sm:pt-0 sm:pl-5 shrink-0">
+                                <div>
+                                    <span class="block text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Ángulo Crítico Máx (β<sub>crít</sub>)</span>
+                                    <span id="res-beta-crit" class="text-base sm:text-lg font-bold font-mono text-slate-800">34.00°</span>
+                                </div>
+                                <div>
+                                    <span class="block text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Relación τ<sub>f</sub> / τ</span>
+                                    <span id="res-shear-ratio" class="text-xs sm:text-sm font-mono font-semibold text-sky-700">2.42 / 1.91 t/m²</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ESQUEMA GRÁFICO DINÁMICO SVG -->
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm card-shadow overflow-hidden">
+                        <div class="bg-slate-50 border-b border-slate-200 px-5 py-3 flex items-center justify-between">
+                            <div class="flex items-center gap-2">
+                                <i class="fa-solid fa-compass-drafting text-sky-600"></i>
+                                <h3 class="font-bold text-sm text-slate-800">Esquema Geotécnico y Diagrama de Cuerpo Libre</h3>
+                            </div>
+                            <span id="svg-method-label" class="text-xs font-mono text-slate-500">Talud Infinito (c = 0)</span>
+                        </div>
+                        <div class="p-3 bg-gradient-to-b from-sky-50/40 to-white">
+                            <svg id="slope-svg" viewBox="0 0 700 360" class="w-full h-auto rounded-xl border border-slate-200/80 bg-white select-none">
+                                <!-- El contenido SVG se renderiza dinámicamente por JavaScript -->
+                            </svg>
+                        </div>
+                        <div class="px-5 py-2.5 bg-slate-50 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+                            <div class="flex items-center gap-4">
+                                <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-amber-600/30 border border-amber-700 inline-block"></span> Masa de suelo</span>
+                                <span class="inline-flex items-center gap-1.5"><span class="w-3 h-0.5 bg-red-600 inline-block"></span> Superficie de falla</span>
+                                <span class="inline-flex items-center gap-1.5"><span class="w-3 h-0.5 bg-sky-500 border-dashed inline-block"></span> Nivel freático</span>
+                            </div>
+                            <span class="font-mono">Escala automática proporcional</span>
+                        </div>
+                    </div>
+
+                    <!-- MEMORIA DE CÁLCULO PASO A PASO -->
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm card-shadow overflow-hidden">
+                        <div class="bg-slate-800 text-white px-5 py-3 flex items-center justify-between">
+                            <div class="flex items-center gap-2">
+                                <i class="fa-solid fa-square-root-variable text-sky-400"></i>
+                                <h3 class="font-bold text-sm">Memoria de Cálculo Paso a Paso</h3>
+                            </div>
+                            <button onclick="copyCalculationMemory()" class="no-print text-xs bg-slate-700 hover:bg-slate-600 text-slate-200 px-2.5 py-1 rounded-md transition flex items-center gap-1.5 cursor-pointer">
+                                <i class="fa-regular fa-copy"></i>
+                                <span id="copy-btn-text">Copiar Memoria</span>
+                            </button>
+                        </div>
+                        <div id="calculation-steps" class="p-5 space-y-4 text-sm text-slate-700">
+                            <!-- Se llena dinámicamente con ecuaciones, sustitución y conclusión -->
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- PESTAÑA 2: 10 PROBLEMAS RESUELTOS DE SUELO FRICCIONANTE               -->
+        <!-- ===================================================================== -->
+        <section id="view-problems" class="hidden space-y-6">
+            <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm card-shadow">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 pb-4">
+                    <div>
+                        <span class="text-xs font-bold uppercase tracking-wider text-sky-600">Práctica de Ingeniería Geotécnica</span>
+                        <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-0.5">
+                            10 Problemas Resueltos de Estabilidad en Suelo Friccionante (c = 0)
+                        </h2>
+                        <p class="text-sm text-slate-600 mt-1">
+                            Ejercicios completos paso a paso sobre taludes en arenas y gravas (secos, con flujo paralelo, sumergidos, cálculo de ángulo máximo seguro y diseño de abatimiento). Haz clic en <strong>"Simular en Calculadora"</strong> en cualquier problema para visualizar su esquema y comprobar sus ecuaciones.
+                        </p>
+                    </div>
+                    <div class="shrink-0 no-print">
+                        <span class="inline-flex items-center gap-2 bg-emerald-50 text-emerald-700 border border-emerald-200 px-3.5 py-2 rounded-xl text-xs font-bold">
+                            <i class="fa-solid fa-circle-check"></i> 10 / 10 Problemas Resueltos
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Contenedor de los 10 Problemas -->
+                <div id="problems-container" class="mt-6 grid grid-cols-1 md:grid-cols-2 gap-5">
+                    <!-- Se renderizan dinámicamente desde el arreglo JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- PESTAÑA 3: NOMENCLATURA EN TALUDES (TABLA COMPARATIVA + DIAGRAMA)     -->
+        <!-- ===================================================================== -->
+        <section id="view-nomenclature" class="hidden space-y-6">
+            
+            <!-- Diagrama Esquemático de Nomenclatura -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm card-shadow">
+                <div class="border-b border-slate-100 pb-4 mb-5">
+                    <span class="text-xs font-bold uppercase tracking-wider text-amber-600">Criterio 1 de Evaluación</span>
+                    <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-0.5">
+                        Nomenclatura Geométrica y Geotécnica en Taludes
+                    </h2>
+                    <p class="text-sm text-slate-600 mt-1">
+                        Identificación gráfica de los elementos estructurales de un talud y tabla comparativa entre taludes naturales (laderas) y artificiales (cortes y terraplenes).
+                    </p>
+                </div>
+
+                <!-- SVG Ilustrativo de Nomenclatura -->
+                <div class="bg-slate-50 rounded-xl border border-slate-200 p-4 mb-6">
+                    <svg viewBox="0 0 820 330" class="w-full h-auto max-h-[340px] mx-auto">
+                        <defs>
+                            <pattern id="soilPattern" width="16" height="16" patternUnits="userSpaceOnUse">
+                                <circle cx="4" cy="4" r="1" fill="#94a3b8" opacity="0.4"/>
+                                <circle cx="12" cy="11" r="1.2" fill="#64748b" opacity="0.35"/>
+                            </pattern>
+                            <marker id="arrowBlue" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
+                                <path d="M0,0 L8,4 L0,8 Z" fill="#0284c7" />
+                            </marker>
+                            <marker id="arrowDark" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
+                                <path d="M0,0 L8,4 L0,8 Z" fill="#0f172a" />
+                            </marker>
+                        </defs>
+
+                        <!-- Masa de suelo -->
+                        <polygon points="40,70 250,70 360,165 420,165 550,275 780,275 780,310 40,310" fill="#fef3c7" stroke="#b45309" stroke-width="2.5"/>
+                        <polygon points="40,70 250,70 360,165 420,165 550,275 780,275 780,310 40,310" fill="url(#soilPattern)"/>
+
+                        <!-- Superficie de falla potencial -->
+                        <path d="M 215,70 Q 340,265 550,275" fill="none" stroke="#dc2626" stroke-width="2.5" stroke-dasharray="7,5"/>
+                        <text x="325" y="232" fill="#dc2626" font-size="12" font-weight="bold" font-family="Inter">Superficie de Falla (Arco crítico)</text>
+
+                        <!-- Grieta de tensión -->
+                        <line x1="215" y1="70" x2="215" y2="95" stroke="#dc2626" stroke-width="2.5"/>
+                        <line x1="215" y1="52" x2="215" y2="66" stroke="#dc2626" stroke-width="1.5" marker-end="url(#arrowDark)"/>
+                        <text x="135" y="45" fill="#b91c1c" font-size="11" font-weight="bold" font-family="Inter">Grieta de Tensión (z₀)</text>
+
+                        <!-- Corona / Hombro -->
+                        <circle cx="250" cy="70" r="5" fill="#0284c7"/>
+                        <text x="258" y="62" fill="#0f172a" font-size="12" font-weight="bold" font-family="Inter">1. Corona / Hombro</text>
+                        <text x="60" y="62" fill="#475569" font-size="11" font-weight="600" font-family="Inter">Terreno Natural Superior (Corona)</text>
+
+                        <!-- Cara o Talud Superior -->
+                        <text x="315" y="108" fill="#0369a1" font-size="12" font-weight="bold" font-family="Inter" transform="rotate(40 315,108)">2. Cara o Talud</text>
+
+                        <!-- Berma -->
+                        <circle cx="390" cy="165" r="4.5" fill="#0284c7"/>
+                        <line x1="415" y1="130" x2="393" y2="160" stroke="#0284c7" stroke-width="1.5" marker-end="url(#arrowBlue)"/>
+                        <text x="420" y="128" fill="#0f172a" font-size="12" font-weight="bold" font-family="Inter">3. Berma o Banqueta (B)</text>
+
+                        <!-- Pie o Pata del talud -->
+                        <circle cx="550" cy="275" r="5" fill="#0284c7"/>
+                        <line x1="585" y1="240" x2="555" y2="270" stroke="#0284c7" stroke-width="1.5" marker-end="url(#arrowBlue)"/>
+                        <text x="590" y="238" fill="#0f172a" font-size="12" font-weight="bold" font-family="Inter">4. Pie o Pata del Talud</text>
+
+                        <!-- Base / Terreno de cimentación -->
+                        <text x="615" y="297" fill="#475569" font-size="11" font-weight="600" font-family="Inter">5. Base / Terreno Inferior</text>
+
+                        <!-- Cota Altura H -->
+                        <line x1="250" y1="70" x2="680" y2="70" stroke="#94a3b8" stroke-width="1" stroke-dasharray="4,4"/>
+                        <line x1="665" y1="72" x2="665" y2="273" stroke="#0f172a" stroke-width="1.5"/>
+                        <line x1="658" y1="70" x2="672" y2="70" stroke="#0f172a" stroke-width="1.5"/>
+                        <line x1="658" y1="275" x2="672" y2="275" stroke="#0f172a" stroke-width="1.5"/>
+                        <rect x="642" y="158" width="46" height="22" rx="4" fill="#0f172a"/>
+                        <text x="665" y="173" fill="#ffffff" font-size="11" font-weight="bold" text-anchor="middle" font-family="JetBrains Mono">H (m)</text>
+
+                        <!-- Ángulo Beta -->
+                        <path d="M 505,275 A 45,45 0 0,1 516,246" fill="none" stroke="#0284c7" stroke-width="2"/>
+                        <text x="478" y="264" fill="#0284c7" font-size="13" font-weight="bold" font-family="JetBrains Mono">β</text>
+                    </svg>
+                </div>
+
+                <!-- Tabla Comparativa -->
+                <div class="overflow-x-auto rounded-xl border border-slate-200">
+                    <table class="min-w-full divide-y divide-slate-200 text-xs sm:text-sm">
+                        <thead class="bg-slate-900 text-white">
+                            <tr>
+                                <th class="px-4 py-3.5 text-left font-bold uppercase tracking-wider">Elemento / Nomenclatura</th>
+                                <th class="px-4 py-3.5 text-center font-bold uppercase tracking-wider">Símbolo</th>
+                                <th class="px-4 py-3.5 text-left font-bold uppercase tracking-wider">Definición Técnica</th>
+                                <th class="px-4 py-3.5 text-left font-bold uppercase tracking-wider">Talud Natural (Ladera)</th>
+                                <th class="px-4 py-3.5 text-left font-bold uppercase tracking-wider">Talud Artificial (Corte / Terraplén)</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-200 bg-white">
+                            <tr class="hover:bg-slate-50">
+                                <td class="px-4 py-3 font-bold text-slate-900">1. Corona o Hombro</td>
+                                <td class="px-4 py-3 text-center font-mono font-bold text-sky-700">C / H<sub>b</sub></td>
+                                <td class="px-4 py-3 text-slate-700">Intersección superior entre la superficie inclinada del talud y el terreno horizontal superior.</td>
+                                <td class="px-4 py-3 text-slate-600">Irregular, redondeada por erosión pluvial y eólica; vegetación nativa.</td>
+                                <td class="px-4 py-3 text-slate-600">Arista geométrica definida por proyecto; suele llevar cuneta de coronación.</td>
+                            </tr>
+                            <tr class="hover:bg-slate-50">
+                                <td class="px-4 py-3 font-bold text-slate-900">2. Pie o Pata del Talud</td>
+                                <td class="px-4 py-3 text-center font-mono font-bold text-sky-700">P</td>
+                                <td class="px-4 py-3 text-slate-700">Intersección inferior entre la cara del talud y el terreno plano de la base. Zona de máxima concentración de esfuerzos cortantes.</td>
+                                <td class="px-4 py-3 text-slate-600">Transición gradual con depósitos de coluvión o suelo arrastrado.</td>
+                                <td class="px-4 py-3 text-slate-600">Punto crítico de excavación o desplante; requiere protección o muro de pie.</td>
+                            </tr>
+                            <tr class="hover:bg-slate-50">
+                                <td class="px-4 py-3 font-bold text-slate-900">3. Cara o Cuerpo del Talud</td>
+                                <td class="px-4 py-3 text-center font-mono font-bold text-sky-700">L</td>
+                                <td class="px-4 py-3 text-slate-700">Superficie inclinada comprendida entre la corona y el pie del talud.</td>
+                                <td class="px-4 py-3 text-slate-600">Pendiente variable, estratificación heterogénea y meteorizada.</td>
+                                <td class="px-4 py-3 text-slate-600">Plano uniforme con relación H:V controlada (ej. 1.5:1 o 2:1).</td>
+                            </tr>
+                            <tr class="hover:bg-slate-50">
+                                <td class="px-4 py-3 font-bold text-slate-900">4. Altura del Talud</td>
+                                <td class="px-4 py-3 text-center font-mono font-bold text-sky-700">H</td>
+                                <td class="px-4 py-3 text-slate-700">Distancia vertical medida desde el nivel del pie hasta el nivel de la corona.</td>
+                                <td class="px-4 py-3 text-slate-600">Determinada por la topografía geológica del valle o montaña.</td>
+                                <td class="px-4 py-3 text-slate-600">Fijada por la rasante de la vía, presa o excavación de cimentación.</td>
+                            </tr>
+                            <tr class="hover:bg-slate-50">
+                                <td class="px-4 py-3 font-bold text-slate-900">5. Ángulo de Inclinación</td>
+                                <td class="px-4 py-3 text-center font-mono font-bold text-sky-700">β / i</td>
+                                <td class="px-4 py-3 text-slate-700">Ángulo formado entre la cara del talud y la horizontal. Parámetro gobernante en suelos friccionantes (β &lt; φ).</td>
+                                <td class="px-4 py-3 text-slate-600">En suelos granulares secos tiende naturalmente al ángulo de reposo (φ).</td>
+                                <td class="px-4 py-3 text-slate-600">Diseñado para garantizar un Factor de Seguridad (FS ≥ 1.50).</td>
+                            </tr>
+                            <tr class="hover:bg-slate-50">
+                                <td class="px-4 py-3 font-bold text-slate-900">6. Berma o Banqueta</td>
+                                <td class="px-4 py-3 text-center font-mono font-bold text-sky-700">B</td>
+                                <td class="px-4 py-3 text-slate-700">Escalón horizontal intermedio construido en taludes de gran altura para reducir el ángulo promedio y controlar escurrimientos.</td>
+                                <td class="px-4 py-3 text-slate-600">Aparece solo en terrazas fluviales o afloramientos rocosos duros.</td>
+                                <td class="px-4 py-3 text-slate-600">Elemento constructivo estándar cada 6 a 10 m de altura con contracuneta.</td>
+                            </tr>
+                            <tr class="hover:bg-slate-50">
+                                <td class="px-4 py-3 font-bold text-slate-900">7. Superficie de Falla</td>
+                                <td class="px-4 py-3 text-center font-mono font-bold text-sky-700">S<sub>f</sub></td>
+                                <td class="px-4 py-3 text-slate-700">Plano o superficie curva a lo largo de la cual el esfuerzo cortante actuante supera la resistencia al corte del suelo.</td>
+                                <td class="px-4 py-3 text-slate-600">Gobernada por discontinuidades, planos de estratificación o contacto roca-suelo.</td>
+                                <td class="px-4 py-3 text-slate-600">Circular en arcillas homogéneas; plana y paralela a la cara en arenas (c=0).</td>
+                            </tr>
+                            <tr class="hover:bg-slate-50">
+                                <td class="px-4 py-3 font-bold text-slate-900">8. Grieta de Tensión</td>
+                                <td class="px-4 py-3 text-center font-mono font-bold text-sky-700">z<sub>0</sub></td>
+                                <td class="px-4 py-3 text-slate-700">Fisura vertical en la corona causada por esfuerzos de tracción en suelos cohesivos; al llenarse de agua ejerce empuje hidrostático.</td>
+                                <td class="px-4 py-3 text-slate-600">Indicador temprano de reptación o falla inminente en laderas.</td>
+                                <td class="px-4 py-3 text-slate-600">Se calcula como z₀ = 2c / (γ·√Kₐ) y debe sellarse inmediatamente.</td>
+                            </tr>
+                            <tr class="hover:bg-slate-50">
+                                <td class="px-4 py-3 font-bold text-slate-900">9. Nivel Freático / Flujo</td>
+                                <td class="px-4 py-3 text-center font-mono font-bold text-sky-700">N.A.F. / m</td>
+                                <td class="px-4 py-3 text-slate-700">Superficie bajo la cual los poros del suelo están saturados, generando presión de poro (u) que reduce el esfuerzo efectivo (σ').</td>
+                                <td class="px-4 py-3 text-slate-600">Fluctúa estacionalmente con las lluvias; principal detonante de deslaves.</td>
+                                <td class="px-4 py-3 text-slate-600">Se abate intencionalmente mediante subdrenes horizontales y filtros.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- PESTAÑA 4: TIPOS, CAUSAS, PREVENCIÓN Y CORRECCIÓN DE FALLAS (ENSAYO)   -->
+        <!-- ===================================================================== -->
+        <section id="view-theory" class="hidden space-y-6">
+            
+            <!-- BLOQUE A: TIPOS Y CAUSAS DE FALLAS -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm card-shadow">
+                <div class="border-b border-slate-200 pb-4 mb-6">
+                    <span class="text-xs font-bold uppercase tracking-wider text-purple-600">Criterio 2 · Síntesis Técnica</span>
+                    <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1">
+                        Tipos y Causas de Fallas en los Taludes
+                    </h2>
+                    <p class="text-sm text-slate-600 mt-1">
+                        Análisis geotécnico de los mecanismos de inestabilidad de masas de suelo y roca, así como los factores internos y externos que desencadenan el colapso.
+                    </p>
+                </div>
+
+                <!-- Introducción tipo ensayo -->
+                <div class="prose max-w-none text-slate-700 text-sm sm:text-base leading-relaxed space-y-4 mb-6">
+                    <p>
+                        En la ingeniería geotécnica, la estabilidad de un talud depende del equilibrio dinámico entre las <strong>fuerzas gravitacionales y de filtración</strong> que tienden a desplazar la masa de suelo hacia abajo (esfuerzo cortante actuante, <span class="font-mono">τ</span>) y la <strong>resistencia al esfuerzo cortante</strong> del propio terreno (<span class="font-mono">τ<sub>f</sub> = c' + σ'·tan φ'</span>). Cuando el Factor de Seguridad (<span class="font-mono">FS = τ<sub>f</sub> / τ</span>) desciende por debajo de la unidad, se produce la falla o deslizamiento del talud.
+                    </p>
+                </div>
+
+                <!-- Clasificación de Tipos de Falla -->
+                <h3 class="text-base sm:text-lg font-bold text-slate-900 mb-3 flex items-center gap-2">
+                    <i class="fa-solid fa-triangle-exclamation text-amber-500"></i>
+                    A. Clasificación de los Tipos de Fallas en Taludes
+                </h3>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
+                    <!-- Tipo 1 -->
+                    <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs font-bold uppercase text-sky-700 bg-sky-100 px-2.5 py-0.5 rounded-full">1. Deslizamiento Rotacional</span>
+                        </div>
+                        <p class="text-xs sm:text-sm text-slate-700 leading-relaxed">
+                            Ocurre principalmente en <strong>suelos cohesivos homogéneos (arcillas y limos)</strong>. La masa gira a lo largo de una superficie curva cóncava. Se subdivide según su salida en:
+                        </p>
+                        <ul class="mt-2 text-xs text-slate-600 space-y-1 list-disc list-inside">
+                            <li><strong>Falla local o de talud:</strong> El círculo corta la cara por encima del pie.</li>
+                            <li><strong>Falla de pie:</strong> La superficie emerge exactamente en el pie del talud.</li>
+                            <li><strong>Falla de base:</strong> El arco profundiza por debajo del pie en estratos blandos.</li>
+                        </ul>
+                    </div>
+
+                    <!-- Tipo 2 -->
+                    <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs font-bold uppercase text-emerald-700 bg-emerald-100 px-2.5 py-0.5 rounded-full">2. Deslizamiento Traslacional</span>
+                        </div>
+                        <p class="text-xs sm:text-sm text-slate-700 leading-relaxed">
+                            Característico de <strong>suelos friccionantes (arenas, gravas, c = 0)</strong> o mantos de suelo residual sobre roca sana. La masa se desplaza paralelamente a la pendiente a lo largo de un plano de debilidad poco profundo (<span class="font-mono">z ≪ L</span>). La falla inicia cuando <span class="font-mono">β &gt; φ</span> (en seco) o ante flujo paralelo al talud.
+                        </p>
+                    </div>
+
+                    <!-- Tipo 3 -->
+                    <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs font-bold uppercase text-amber-700 bg-amber-100 px-2.5 py-0.5 rounded-full">3. Flujos de Suelo y Detritos</span>
+                        </div>
+                        <p class="text-xs sm:text-sm text-slate-700 leading-relaxed">
+                            Movimientos espacialmente continuos donde la masa saturada pierde su estructura y se comporta como un fluido viscoso (<strong>flujos de lodo, flujo de tierras y solifluxión</strong>). Ocurren tras lluvias torrenciales o licuación sísmica en arenas sueltas saturadas.
+                        </p>
+                    </div>
+
+                    <!-- Tipo 4 -->
+                    <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs font-bold uppercase text-rose-700 bg-rose-100 px-2.5 py-0.5 rounded-full">4. Caídos y Desprendimientos</span>
+                        </div>
+                        <p class="text-xs sm:text-sm text-slate-700 leading-relaxed">
+                            Desprendimiento abrupto de bloques de roca o suelo cementado desde taludes muy escarpados o verticales mediante caída libre, rebote y rodadura, sin superficie de corte continua previa.
+                        </p>
+                    </div>
+
+                    <!-- Tipo 5 -->
+                    <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs font-bold uppercase text-purple-700 bg-purple-100 px-2.5 py-0.5 rounded-full">5. Volcamiento (Toppling)</span>
+                        </div>
+                        <p class="text-xs sm:text-sm text-slate-700 leading-relaxed">
+                            Rotación hacia adelante de columnas o bloques de suelo duro/roca fracturada alrededor de un punto pivote inferior, impulsada por el peso propio o presión de agua en grietas verticales.
+                        </p>
+                    </div>
+
+                    <!-- Tipo 6 -->
+                    <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs font-bold uppercase text-slate-700 bg-slate-200 px-2.5 py-0.5 rounded-full">6. Reptación (Creep)</span>
+                        </div>
+                        <p class="text-xs sm:text-sm text-slate-700 leading-relaxed">
+                            Deformación plástica extremadamente lenta y continua de las capas superficiales del talud bajo esfuerzos constantes inferiores a la resistencia pico; evidencia inclinación de árboles y postes.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Causas de Falla: Internas vs Externas -->
+                <h3 class="text-base sm:text-lg font-bold text-slate-900 mb-3 flex items-center gap-2">
+                    <i class="fa-solid fa-magnifying-glass-chart text-sky-600"></i>
+                    B. Causas Principales de Inestabilidad (Factores Detonantes y Condicionantes)
+                </h3>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    <div class="rounded-xl border-l-4 border-sky-600 bg-sky-50/50 p-4">
+                        <h4 class="font-bold text-slate-900 text-sm sm:text-base mb-2">1. Causas Internas (Reducen la Resistencia al Corte τ<sub>f</sub>)</h4>
+                        <ul class="text-xs sm:text-sm text-slate-700 space-y-2 list-disc list-inside">
+                            <li><strong>Incremento de la presión de poro (u):</strong> Infiltración por lluvia o ascenso del nivel freático; disminuye el esfuerzo efectivo (<span class="font-mono">σ' = σ - u</span>) y reduce drásticamente la fricción disponible.</li>
+                            <li><strong>Meteorización e intemperismo:</strong> Degradación físico-química de minerales arcillosos, pérdida de cementación y agrietamiento por ciclos de humedecimiento y secado.</li>
+                            <li><strong>Erosión interna (Tubificación / Piping):</strong> Arrastre de partículas finas por gradientes hidráulicos elevados, creando oquedades subterráneas.</li>
+                            <li><strong>Ablandamiento por deformación:</strong> Reducción de resistencia pico a resistencia residual en arcillas sobreconsolidadas fisuradas.</li>
+                        </ul>
+                    </div>
+
+                    <div class="rounded-xl border-l-4 border-amber-600 bg-amber-50/50 p-4">
+                        <h4 class="font-bold text-slate-900 text-sm sm:text-base mb-2">2. Causas Externas (Incrementan los Esfuerzos Actuantes τ)</h4>
+                        <ul class="text-xs sm:text-sm text-slate-700 space-y-2 list-disc list-inside">
+                            <li><strong>Modificación geométrica:</strong> Excavación o corte en el pie del talud (elimina el soporte pasivo inferior) o aumento excesivo de la pendiente/altura.</li>
+                            <li><strong>Sobrecargas en la corona:</strong> Construcción de edificaciones, terraplenes, tránsito pesado o acopio de materiales en la parte superior del talud.</li>
+                            <li><strong>Cargas dinámicas y sismos:</strong> Aceleraciones horizontales y verticales que inducen fuerzas inerciales pseudoestáticas y posible licuación de arenas saturadas.</li>
+                            <li><strong>Desembalse rápido (Rapid Drawdown):</strong> Descenso súbito del nivel de agua en presas o ríos, dejando el talud saturado sin el empuje estabilizador externo del agua.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- BLOQUE B: ASPECTOS DE PREVENCIÓN Y CORRECCIÓN DE FALLAS -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm card-shadow">
+                <div class="border-b border-slate-200 pb-4 mb-6">
+                    <span class="text-xs font-bold uppercase tracking-wider text-emerald-600">Criterio 3 · Síntesis Técnica</span>
+                    <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1">
+                        Aspectos de Prevención y Corrección de Fallas de Taludes
+                    </h2>
+                    <p class="text-sm text-slate-600 mt-1">
+                        Estrategias de ingeniería geotécnica para prevenir deslizamientos en etapa de diseño y remediar taludes inestables mediante el incremento del Factor de Seguridad.
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- Estrategia 1 -->
+                    <div class="rounded-xl border border-slate-200 p-5 hover:border-sky-300 transition">
+                        <div class="flex items-center gap-3 mb-3">
+                            <div class="w-10 h-10 rounded-lg bg-sky-100 text-sky-700 flex items-center justify-center shrink-0">
+                                <i class="fa-solid fa-compass-drafting text-lg"></i>
+                            </div>
+                            <div>
+                                <h3 class="font-bold text-slate-900 text-base">1. Reconformación Geométrica</h3>
+                                <span class="text-xs text-slate-500">Modificación directa de las fuerzas motoras</span>
+                            </div>
+                        </div>
+                        <ul class="text-xs sm:text-sm text-slate-700 space-y-2 list-disc list-inside">
+                            <li><strong>Abatimiento de la pendiente (Tendido):</strong> Reducir el ángulo <span class="font-mono">β</span> del talud (ej. pasar de 1:1 a 2:1) es la solución más económica cuando existe espacio disponible; incrementa directamente <span class="font-mono">FS = tan φ / tan β</span>.</li>
+                            <li><strong>Descarga de la corona:</strong> Remoción de masa de suelo en la cabecera del deslizamiento para disminuir el momento motor.</li>
+                            <li><strong>Construcción de bermas y contrapesos al pie:</strong> Colocación de bermas intermedias para captar agua y bermas de enrocamiento o tierra en el pie para generar momento resistente.</li>
+                        </ul>
+                    </div>
+
+                    <!-- Estrategia 2 -->
+                    <div class="rounded-xl border border-slate-200 p-5 hover:border-sky-300 transition">
+                        <div class="flex items-center gap-3 mb-3">
+                            <div class="w-10 h-10 rounded-lg bg-cyan-100 text-cyan-700 flex items-center justify-center shrink-0">
+                                <i class="fa-solid fa-water text-lg"></i>
+                            </div>
+                            <div>
+                                <h3 class="font-bold text-slate-900 text-base">2. Drenaje Superficial y Subterráneo</h3>
+                                <span class="text-xs text-slate-500">Control de infiltración y abatimiento de presión de poro</span>
+                            </div>
+                        </div>
+                        <ul class="text-xs sm:text-sm text-slate-700 space-y-2 list-disc list-inside">
+                            <li><strong>Cunetas de coronación y contracunetas:</strong> Canales revestidos de concreto situados arriba de la corona y en bermas para interceptar el agua de lluvia y evitar que penetre en grietas.</li>
+                            <li><strong>Subdrenes horizontales (Drenes californianos):</strong> Tuberías ranuradas de PVC envueltas en geotextil perforadas con ligera pendiente dentro del talud para abatir el nivel freático (<span class="font-mono">m → 0</span>).</li>
+                            <li><strong>Trincheras drenantes y pantallas filtrantes:</strong> Zanjas profundas rellenas de grava graduada que cortan las líneas de flujo subterráneo.</li>
+                        </ul>
+                    </div>
+
+                    <!-- Estrategia 3 -->
+                    <div class="rounded-xl border border-slate-200 p-5 hover:border-sky-300 transition">
+                        <div class="flex items-center gap-3 mb-3">
+                            <div class="w-10 h-10 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                                <i class="fa-solid fa-building-shield text-lg"></i>
+                            </div>
+                            <div>
+                                <h3 class="font-bold text-slate-900 text-base">3. Estructuras de Contención y Refuerzo</h3>
+                                <span class="text-xs text-slate-500">Incremento artificial de la resistencia al corte</span>
+                            </div>
+                        </div>
+                        <ul class="text-xs sm:text-sm text-slate-700 space-y-2 list-disc list-inside">
+                            <li><strong>Muros de contención al pie:</strong> Muros de gravedad, concreto armado en voladizo (ménsula), muros de gaviones o criba que soportan el empuje activo del suelo.</li>
+                            <li><strong>Anclajes activos y Soil Nailing (Clavado de suelos):</strong> Barras de acero de alta resistencia perforadas e inyectadas con lechada de cemento que cosen la masa inestable al estrato firme profundo.</li>
+                            <li><strong>Pilotes y micropilotes estabilizadores:</strong> Hileras de pilotes trabajando a cortante y flexión que atraviesan la superficie crítica de falla.</li>
+                        </ul>
+                    </div>
+
+                    <!-- Estrategia 4 -->
+                    <div class="rounded-xl border border-slate-200 p-5 hover:border-sky-300 transition">
+                        <div class="flex items-center gap-3 mb-3">
+                            <div class="w-10 h-10 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                                <i class="fa-solid fa-seedling text-lg"></i>
+                            </div>
+                            <div>
+                                <h3 class="font-bold text-slate-900 text-base">4. Protección Superficial y Bioingeniería</h3>
+                                <span class="text-xs text-slate-500">Prevención de erosión e intemperismo</span>
+                            </div>
+                        </div>
+                        <ul class="text-xs sm:text-sm text-slate-700 space-y-2 list-disc list-inside">
+                            <li><strong>Revegetación e Hidrosiembra:</strong> Uso de especies herbáceas de raíces profundas (como pasto Vetiver) combinadas con biomantas orgánicas que amarran el suelo superficial y reducen la erosión pluvial.</li>
+                            <li><strong>Concreto lanzado (Shotcrete) y mallas metálicas:</strong> Recubrimiento armado con malla electrosoldada y lloraderos (drenes de alivio) para evitar desprendimientos en cortes fracturados.</li>
+                            <li><strong>Geoceldas y geomallas biaxiales:</strong> Confinamiento celular superficial relleno de suelo vegetal o grava en taludes con pendiente pronunciada.</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Conclusión Técnica -->
+                <div class="mt-6 bg-slate-900 text-slate-100 rounded-xl p-5">
+                    <h4 class="font-bold text-sky-400 text-sm uppercase tracking-wider mb-1.5">
+                        <i class="fa-solid fa-check-double mr-1.5"></i> Criterio Integral de Diseño Geotécnico
+                    </h4>
+                    <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                        En la práctica profesional de la Mecánica de Suelos Aplicada, ninguna solución estructural es duradera si no se controla previamente el agua subterránea y superficial. La combinación óptima consiste en <strong>drenaje preventivo + geometría estable (<span class="font-mono">FS ≥ 1.50</span> estático y <span class="font-mono">FS ≥ 1.15</span> pseudoestático) + protección superficial</strong>, respaldada por instrumentación geotécnica (inclinómetros y piezómetros) en obras de gran magnitud.
+                    </p>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- PIE DE PÁGINA -->
+    <footer class="bg-slate-900 text-slate-400 border-t border-slate-800 py-4 px-4 text-xs mt-auto">
+        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+            <div>
+                <strong class="text-slate-200">GeoSlope Pro</strong> · Software Educativo y Técnico de Estabilidad de Taludes
+            </div>
+            <div>
+                Mecánica de Suelos Aplicada (Unidad VI) · Cálculo de Fallas en Suelos Friccionantes y Cohesivos
+            </div>
+        </div>
+    </footer>
+
+    <!-- ===================================================================== -->
+    <!-- LÓGICA DE CÁLCULO, RENDERIZADO SVG Y BANCO DE 10 PROBLEMAS            -->
+    <!-- ===================================================================== -->
+    <script>
+        // =========================================================================
+        // 1. BANCO DE 10 PROBLEMAS RESUELTOS DE SUELO FRICCIONANTE (c = 0)
+        // =========================================================================
+        const granularProblems = [
+            {
+                id: 1,
+                title: "Talud Infinito en Arena Seca (Verificación de FS)",
+                statement: "Se construirá un corte en un depósito de arena densa seca con un ángulo de fricción interna φ = 36° y peso volumétrico γ = 1.85 t/m³. Si la inclinación del talud proyectado es β = 25° con una altura H = 8.0 m y un plano potencial de deslizamiento a z = 2.5 m, determine el Factor de Seguridad (FS) y verifique si cumple con FS_req = 1.50.",
+                params: { method: "infinite_granular", units: "metric", H: 8.0, beta: 25, z: 2.5, phi: 36, c: 0, gamma: 1.85, gammaSat: 2.05, waterCond: "dry", m: 0, ru: 0, fsReq: 1.50 },
+                formulas: "FS = tan(φ) / tan(β)   |   τ = γ · z · sen(β) · cos(β)   |   τ_f = γ · z · cos²(β) · tan(φ)",
+                steps: [
+                    "Dado que el suelo es puramente friccionante (c = 0) y se encuentra seco (u = 0), el FS es independiente de la profundidad z y del peso volumétrico γ.",
+                    "FS = tan(36°) / tan(25°) = 0.7265 / 0.4663 = 1.558",
+                    "Esfuerzo cortante actuante: τ = 1.85 · 2.5 · sen(25°) · cos(25°) = 1.771 t/m²",
+                    "Resistencia al corte disponible: τ_f = 1.85 · 2.5 · cos²(25°) · tan(36°) = 2.760 t/m²"
+                ],
+                resultText: "FS = 1.56 ≥ 1.50 → El talud es ESTABLE y cumple el criterio de seguridad."
+            },
+            {
+                id: 2,
+                title: "Talud Infinito en Arena Sumergida (Agua Estática)",
+                statement: "Un talud de grava arenosa (φ = 34°, γ_sat = 2.10 t/m³, c = 0) se encuentra completamente sumergido bajo el nivel de un embalse en reposo (sin flujo). Si el talud tiene una inclinación β = 24°, altura H = 10 m y z = 3.0 m, calcule su Factor de Seguridad.",
+                params: { method: "infinite_granular", units: "metric", H: 10.0, beta: 24, z: 3.0, phi: 34, c: 0, gamma: 1.85, gammaSat: 2.10, waterCond: "submerged", m: 1.0, ru: 0, fsReq: 1.50 },
+                formulas: "γ' = γ_sat - γ_w   |   FS = [γ' · z · cos²(β) · tan(φ)] / [γ' · z · sen(β) · cos(β)] = tan(φ) / tan(β)",
+                steps: [
+                    "En un talud totalmente sumergido sin flujo (condición hidrostática), tanto el esfuerzo normal efectivo como el esfuerzo cortante dependen del peso volumétrico sumergido γ' = 2.10 - 1.00 = 1.10 t/m³.",
+                    "Al dividir τ_f entre τ, el término γ' se cancela, resultando en la misma expresión que en estado seco.",
+                    "FS = tan(34°) / tan(24°) = 0.6745 / 0.4452 = 1.515"
+                ],
+                resultText: "FS = 1.52 ≥ 1.50 → Talud ESTABLE bajo inmersión estática."
+            },
+            {
+                id: 3,
+                title: "Flujo Paralelo en toda la Masa Saturada (m = 1.0)",
+                statement: "Durante una tormenta intensa, un talud infinito de arena limosa (φ = 35°, γ_sat = 2.00 t/m³, c = 0) desarrolla flujo paralelo a la superficie desde la rasante (m = z_w / z = 1.0). Si la inclinación del talud es β = 20°, H = 7.0 m y z = 2.0 m, determine el Factor de Seguridad.",
+                params: { method: "infinite_granular", units: "metric", H: 7.0, beta: 20, z: 2.0, phi: 35, c: 0, gamma: 1.80, gammaSat: 2.00, waterCond: "seepage", m: 1.0, ru: 0, fsReq: 1.50 },
+                formulas: "FS = (γ' / γ_sat) · [tan(φ) / tan(β)]   donde   γ' = γ_sat - γ_w",
+                steps: [
+                    "Calculamos el peso volumétrico sumergido: γ' = 2.00 - 1.00 = 1.00 t/m³.",
+                    "La presión de poro en el plano de falla es u = γ_w · z · cos²(β) = 1.00 · 2.0 · cos²(20°) = 1.766 t/m².",
+                    "Sustituimos en la ecuación de flujo paralelo total: FS = (1.00 / 2.00) · [tan(35°) / tan(20°)]",
+                    "FS = 0.50 · (0.7002 / 0.3640) = 0.50 · 1.9238 = 0.962"
+                ],
+                resultText: "FS = 0.96 < 1.00 → ¡FALLA INMINENTE! El flujo paralelo reduce casi a la mitad el FS."
+            },
+            {
+                id: 4,
+                title: "Flujo Paralelo Parcial en Talud Granular (m = 0.50)",
+                statement: "Un terraplén de arena compactada tiene φ = 38°, γ = 1.90 t/m³ y γ_sat = 2.10 t/m³ (c = 0). El nivel freático con flujo paralelo se ubica a la mitad de la profundidad del estrato potencial de falla (m = z_w / z = 0.50). Si β = 22°, H = 9.0 m y z = 3.0 m, halle el Factor de Seguridad.",
+                params: { method: "infinite_granular", units: "metric", H: 9.0, beta: 22, z: 3.0, phi: 38, c: 0, gamma: 1.90, gammaSat: 2.10, waterCond: "seepage", m: 0.50, ru: 0, fsReq: 1.50 },
+                formulas: "γ_prom = (1 - m)·γ + m·γ_sat   |   FS = [(γ_prom - m·γ_w) / γ_prom] · [tan(φ) / tan(β)]",
+                steps: [
+                    "Peso volumétrico promedio del bloque: γ_prom = (1 - 0.50)(1.90) + 0.50(2.10) = 2.00 t/m³.",
+                    "Factor de reducción por presión de poro: (γ_prom - m·γ_w) / γ_prom = (2.00 - 0.50·1.00) / 2.00 = 0.75.",
+                    "FS = 0.75 · [tan(38°) / tan(22°)] = 0.75 · (0.7813 / 0.4040) = 0.75 · 1.9338 = 1.450"
+                ],
+                resultText: "FS = 1.45 (Estable > 1.0, pero ligeramente inferior a FS_req = 1.50)."
+            },
+            {
+                id: 5,
+                title: "Diseño del Ángulo Máximo Seguro (Abatimiento)",
+                statement: "Se requiere excavar un canal en arena limpia (φ = 33°, γ = 17.5 kN/m³, c = 0) en condición seca. Si la normativa exige un Factor de Seguridad mínimo FS_req = 1.50, calcule el ángulo máximo admisible β_máx del talud y verifique el FS adoptando β = 23° (H = 6.0 m, z = 2.0 m).",
+                params: { method: "infinite_granular", units: "si", H: 6.0, beta: 23, z: 2.0, phi: 33, c: 0, gamma: 17.5, gammaSat: 19.8, waterCond: "dry", m: 0, ru: 0, fsReq: 1.50 },
+                formulas: "tan(β_máx) = tan(φ) / FS_req   →   β_máx = arctan[tan(φ) / FS_req]",
+                steps: [
+                    "Despejamos el ángulo máximo permitido: tan(β_máx) = tan(33°) / 1.50 = 0.6494 / 1.50 = 0.4329.",
+                    "β_máx = arctan(0.4329) = 23.41° (equivale aproximadamente a un talud 2.3H : 1V).",
+                    "Adoptando un ángulo constructivo β = 23.0°: FS = tan(33°) / tan(23°) = 0.6494 / 0.4245 = 1.530 ≥ 1.50."
+                ],
+                resultText: "β_máx = 23.41° → Con β = 23.0° se logra FS = 1.53 (Cumple diseño)."
+            },
+            {
+                id: 6,
+                title: "Ángulo Crítico con Flujo Paralelo (Saturación Total)",
+                statement: "Un talud natural de arena media (φ = 36°, γ_sat = 19.62 kN/m³, c = 0) estará sometido a flujo paralelo en toda su altura (m = 1.0). Determine el ángulo máximo β_máx para garantizar FS = 1.40, y evalúe el FS si el talud actual tiene β = 14° (H = 12 m, z = 3.5 m).",
+                params: { method: "infinite_granular", units: "si", H: 12.0, beta: 14, z: 3.5, phi: 36, c: 0, gamma: 17.8, gammaSat: 19.62, waterCond: "seepage", m: 1.0, ru: 0, fsReq: 1.40 },
+                formulas: "tan(β_máx) = (γ' / γ_sat) · [tan(φ) / FS_req]",
+                steps: [
+                    "En sistema SI (γ_w = 9.81 kN/m³): γ' = 19.62 - 9.81 = 9.81 kN/m³.",
+                    "tan(β_máx) = (9.81 / 19.62) · [tan(36°) / 1.40] = 0.50 · (0.7265 / 1.40) = 0.2595.",
+                    "β_máx = arctan(0.2595) = 14.55°.",
+                    "Para β = 14.0°: FS = 0.50 · [tan(36°) / tan(14°)] = 0.50 · (0.7265 / 0.2493) = 1.457 ≥ 1.40."
+                ],
+                resultText: "β_máx = 14.55° → Con β = 14° el talud alcanza FS = 1.46 (Estable)."
+            },
+            {
+                id: 7,
+                title: "Evaluación mediante Coeficiente de Presión de Poro (r_u)",
+                statement: "En un talud de grava limosa (φ = 37°, γ = 20.0 kN/m³, c = 0) con inclinación β = 21° (H = 10 m, z = 4.0 m), mediciones piezométricas indican un coeficiente de presión de poro r_u = u / (γ·z) = 0.30. Calcule el Factor de Seguridad del talud.",
+                params: { method: "infinite_granular", units: "si", H: 10.0, beta: 21, z: 4.0, phi: 37, c: 0, gamma: 20.0, gammaSat: 21.5, waterCond: "ru", m: 0, ru: 0.30, fsReq: 1.50 },
+                formulas: "FS = [1 - r_u · sec²(β)] · [tan(φ) / tan(β)]",
+                steps: [
+                    "Calculamos sec²(β) = 1 / cos²(21°) = 1 / (0.9336)² = 1.1473.",
+                    "Factor efectivo de reducción: 1 - r_u · sec²(β) = 1 - (0.30 · 1.1473) = 1 - 0.3442 = 0.6558.",
+                    "FS = 0.6558 · [tan(37°) / tan(21°)] = 0.6558 · (0.7536 / 0.3839) = 0.6558 · 1.9631 = 1.287."
+                ],
+                resultText: "FS = 1.29 < 1.50 → Se recomienda instalar subdrenes para reducir r_u."
+            },
+            {
+                id: 8,
+                title: "Altura Máxima de Agua Admisible (m_máx) antes de Falla",
+                statement: "Un talud de arena gruesa (φ = 34°, γ = 1.80 t/m³, γ_sat = 2.00 t/m³, c = 0) tiene una inclinación β = 26° (H = 8.0 m, z = 3.0 m). Determine la relación crítica de nivel freático m_crít (para FS = 1.0) y verifique el estado cuando m = 0.60.",
+                params: { method: "infinite_granular", units: "metric", H: 8.0, beta: 26, z: 3.0, phi: 34, c: 0, gamma: 1.80, gammaSat: 2.00, waterCond: "seepage", m: 0.60, ru: 0, fsReq: 1.50 },
+                formulas: "FS = [(γ_prom - m·γ_w) / γ_prom] · [tan(φ) / tan(β)]",
+                steps: [
+                    "Para m = 0.60: γ_prom = 0.40(1.80) + 0.60(2.00) = 1.92 t/m³.",
+                    "FS(m=0.60) = [(1.92 - 0.60·1.00) / 1.92] · [tan(34°) / tan(26°)] = (1.32 / 1.92) · (0.6745 / 0.4877).",
+                    "FS(m=0.60) = 0.6875 · 1.3830 = 0.951 < 1.00 (Falla al superar m_crít ≈ 0.53)."
+                ],
+                resultText: "FS = 0.95 < 1.00 → El talud falla cuando el nivel freático rebasa el 53% del espesor."
+            },
+            {
+                id: 9,
+                title: "Talud con Relación Horizontal:Vertical (2H : 1V)",
+                statement: "Un corte carretero en arena compacta (φ = 39°, γ = 1.92 t/m³, c = 0) se proyecta con una relación geométrica estándar de 2H : 1V y altura H = 11.0 m (z = 2.5 m) en condición seca. Calcule el ángulo β correspondiente y el Factor de Seguridad.",
+                params: { method: "infinite_granular", units: "metric", H: 11.0, beta: 26.57, z: 2.5, phi: 39, c: 0, gamma: 1.92, gammaSat: 2.12, waterCond: "dry", m: 0, ru: 0, fsReq: 1.50 },
+                formulas: "tan(β) = V / H = 1 / 2 = 0.50   →   β = arctan(0.50) = 26.57°   |   FS = tan(φ) / tan(β)",
+                steps: [
+                    "Convertimos la pendiente 2H:1V a grados: β = arctan(1 / 2) = 26.565°.",
+                    "Aplicamos la ecuación de estabilidad en suelo friccionante seco: FS = tan(39°) / tan(26.565°).",
+                    "FS = 0.8098 / 0.5000 = 1.620 ≥ 1.50."
+                ],
+                resultText: "β = 26.57° | FS = 1.62 ≥ 1.50 → Diseño geométrico ESTABLE y óptimo."
+            },
+            {
+                id: 10,
+                title: "Comparación de Talud Escalado / Berma (Pendiente Equivalente)",
+                statement: "Un talud de arena densa (φ = 35°, γ = 18.5 kN/m³, c = 0) originalmente proyectado a β = 32° (inestable respecto a FS_req = 1.50) es reconformado mediante una berma intermedia que reduce su inclinación equivalente a β = 22° (H = 14.0 m, z = 3.0 m). Compare el FS y valide la solución.",
+                params: { method: "infinite_granular", units: "si", H: 14.0, beta: 22, z: 3.0, phi: 35, c: 0, gamma: 18.5, gammaSat: 20.5, waterCond: "dry", m: 0, ru: 0, fsReq: 1.50 },
+                formulas: "FS_inicial = tan(φ) / tan(β_inicial)   vs   FS_corregido = tan(φ) / tan(β_berma)",
+                steps: [
+                    "Antes de la corrección (β = 32°): FS_inicial = tan(35°) / tan(32°) = 0.7002 / 0.6249 = 1.121 (Insuficiente).",
+                    "Después de introducir la berma (β_eq = 22°): FS_corregido = tan(35°) / tan(22°) = 0.7002 / 0.4040 = 1.733.",
+                    "Incremento de seguridad: +54.6%, superando ampliamente el requisito de FS_req = 1.50."
+                ],
+                resultText: "FS pasa de 1.12 a 1.73 → Corrección mediante berma/abatimiento EXITOSA."
+            }
+        ];
+
+        // =========================================================================
+        // 2. INICIALIZACIÓN DE INTERFAZ Y NAVEGACIÓN
+        // =========================================================================
+        window.onload = function() {
+            renderQuickLoadButtons();
+            renderProblemsList();
+            handleMethodChange();
+            calculateSlope();
+        };
+
+        function switchTab(tabName) {
+            const tabs = ['calc', 'problems', 'nomenclature', 'theory'];
+            tabs.forEach(t => {
+                const viewEl = document.getElementById(`view-${t}`);
+                const btnEl = document.getElementById(`tab-btn-${t}`);
+                if (t === tabName) {
+                    viewEl.classList.remove('hidden');
+                    btnEl.classList.remove('tab-inactive');
+                    btnEl.classList.add('tab-active');
+                } else {
+                    viewEl.classList.add('hidden');
+                    btnEl.classList.remove('tab-active');
+                    btnEl.classList.add('tab-inactive');
+                }
+            });
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function renderQuickLoadButtons() {
+            const container = document.getElementById('quick-load-buttons');
+            container.innerHTML = granularProblems.map(p => `
+                <button onclick="loadProblemIntoCalculator(${p.id})" 
+                        class="px-2.5 py-1 text-xs font-mono font-bold rounded-lg border border-slate-300 bg-slate-50 hover:bg-sky-600 hover:text-white hover:border-sky-600 text-slate-700 transition cursor-pointer"
+                        title="${p.title}">
+                    P${p.id}
+                </button>
+            `).join('');
+        }
+
+        function renderProblemsList() {
+            const container = document.getElementById('problems-container');
+            container.innerHTML = granularProblems.map(p => `
+                <article class="rounded-xl border border-slate-200 bg-slate-50/40 hover:bg-white hover:shadow-md transition flex flex-col justify-between overflow-hidden">
+                    <div class="p-5 space-y-3">
+                        <div class="flex items-start justify-between gap-2">
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-mono font-bold bg-slate-900 text-sky-400">
+                                Problema #${p.id}
+                            </span>
+                            <span class="text-[11px] font-mono text-slate-500">
+                                φ=${p.params.phi}° | β=${p.params.beta}° | c=0
+                            </span>
+                        </div>
+                        <h3 class="font-bold text-slate-900 text-base">${p.title}</h3>
+                        <p class="text-xs sm:text-sm text-slate-700 leading-relaxed">
+                            ${p.statement}
+                        </p>
+                        
+                        <div class="formula-box p-2.5 rounded-r-lg text-xs text-slate-800 overflow-x-auto">
+                            <strong>Fórmulas:</strong> ${p.formulas}
+                        </div>
+
+                        <div class="space-y-1 text-xs text-slate-600 bg-white p-3 rounded-lg border border-slate-200/80">
+                            <div class="font-bold text-slate-800 mb-1">Desarrollo paso a paso:</div>
+                            ${p.steps.map(s => `<p class="leading-relaxed">• ${s}</p>`).join('')}
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-100 border-t border-slate-200 px-5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <span class="text-xs font-bold text-emerald-700">
+                            <i class="fa-solid fa-check-circle mr-1"></i>${p.resultText}
+                        </span>
+                        <button onclick="loadProblemIntoCalculator(${p.id})" class="no-print shrink-0 inline-flex items-center justify-center gap-1.5 bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg shadow-sm transition cursor-pointer">
+                            <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                            <span>Simular en Calculadora</span>
+                        </button>
+                    </div>
+                </article>
+            `).join('');
+        }
+
+        function loadProblemIntoCalculator(id) {
+            const prob = granularProblems.find(p => p.id === id);
+            if (!prob) return;
+
+            const pr = prob.params;
+            document.getElementById('input-method').value = pr.method;
+            document.getElementById('input-units').value = pr.units;
+            document.getElementById('input-H').value = pr.H;
+            document.getElementById('input-beta').value = pr.beta;
+            document.getElementById('input-z').value = pr.z;
+            document.getElementById('input-phi').value = pr.phi;
+            document.getElementById('input-c').value = pr.c;
+            document.getElementById('input-gamma').value = pr.gamma;
+            document.getElementById('input-gamma-sat').value = pr.gammaSat;
+            document.getElementById('input-water-cond').value = pr.waterCond;
+            document.getElementById('input-m').value = pr.m;
+            document.getElementById('m-val-display').textContent = parseFloat(pr.m).toFixed(2);
+            document.getElementById('input-ru').value = pr.ru;
+            document.getElementById('input-fs-req').value = pr.fsReq;
+
+            document.getElementById('loaded-case-badge').textContent = `Problema #${id}`;
+            
+            updateUnitLabels();
+            handleMethodChange();
+            handleWaterChange();
+            calculateSlope();
+            switchTab('calc');
+        }
+
+        function resetDefaults() {
+            document.getElementById('input-method').value = "infinite_granular";
+            document.getElementById('input-units').value = "metric";
+            document.getElementById('input-H').value = 8.0;
+            document.getElementById('input-beta').value = 28;
+            document.getElementById('input-z').value = 2.5;
+            document.getElementById('input-phi').value = 34;
+            document.getElementById('input-c').value = 0;
+            document.getElementById('input-gamma').value = 1.85;
+            document.getElementById('input-gamma-sat').value = 2.05;
+            document.getElementById('input-water-cond').value = "dry";
+            document.getElementById('input-m').value = 0.50;
+            document.getElementById('input-ru').value = 0.25;
+            document.getElementById('input-fs-req').value = 1.50;
+            document.getElementById('loaded-case-badge').textContent = "Personalizado";
+
+            updateUnitLabels();
+            handleMethodChange();
+            handleWaterChange();
+            calculateSlope();
+        }
+
+        // =========================================================================
+        // 3. CONTROL DINÁMICO DE CAMPOS DEL FORMULARIO
+        // =========================================================================
+        function updateUnitLabels() {
+            const units = document.getElementById('input-units').value;
+            const stressText = units === 'metric' ? 't/m²' : 'kPa';
+            const weightText = units === 'metric' ? 't/m³' : 'kN/m³';
+            
+            document.querySelectorAll('.unit-stress').forEach(el => el.textContent = stressText);
+            document.querySelectorAll('.unit-weight').forEach(el => el.textContent = weightText);
+        }
+
+        function handleMethodChange() {
+            const method = document.getElementById('input-method').value;
+            const cInput = document.getElementById('input-c');
+            const zContainer = document.getElementById('field-z-container');
+            const alphaContainer = document.getElementById('field-alpha-container');
+
+            if (method === 'infinite_granular') {
+                cInput.value = 0;
+                cInput.readOnly = true;
+                cInput.classList.add('bg-slate-100', 'text-slate-500');
+                zContainer.classList.remove('hidden');
+                alphaContainer.classList.add('hidden');
+            } else if (method === 'infinite_cohesive') {
+                cInput.readOnly = false;
+                cInput.classList.remove('bg-slate-100', 'text-slate-500');
+                if (parseFloat(cInput.value) === 0) cInput.value = 1.5;
+                zContainer.classList.remove('hidden');
+                alphaContainer.classList.add('hidden');
+            } else if (method === 'fellenius') {
+                cInput.readOnly = false;
+                cInput.classList.remove('bg-slate-100', 'text-slate-500');
+                if (parseFloat(cInput.value) === 0) cInput.value = 1.2;
+                zContainer.classList.remove('hidden');
+                alphaContainer.classList.remove('hidden');
+            } else if (method === 'taylor') {
+                cInput.readOnly = false;
+                cInput.classList.remove('bg-slate-100', 'text-slate-500');
+                if (parseFloat(cInput.value) === 0) cInput.value = 2.0;
+                zContainer.classList.add('hidden');
+                alphaContainer.classList.add('hidden');
+            }
+            calculateSlope();
+        }
+
+        function handleWaterChange() {
+            const cond = document.getElementById('input-water-cond').value;
+            const mCont = document.getElementById('field-m-container');
+            const ruCont = document.getElementById('field-ru-container');
+
+            mCont.classList.add('hidden');
+            ruCont.classList.add('hidden');
+
+            if (cond === 'seepage') {
+                mCont.classList.remove('hidden');
+            } else if (cond === 'ru') {
+                ruCont.classList.remove('hidden');
+            }
+            calculateSlope();
+        }
+
+        // =========================================================================
+        // 4. MOTOR DE CÁLCULO GEOTÉCNICO
+        // =========================================================================
+        function calculateSlope() {
+            const method = document.getElementById('input-method').value;
+            const units = document.getElementById('input-units').value;
+            const gammaW = units === 'metric' ? 1.00 : 9.81;
+            const uStress = units === 'metric' ? 't/m²' : 'kPa';
+            const uWeight = units === 'metric' ? 't/m³' : 'kN/m³';
+
+            const H = Math.max(0.5, parseFloat(document.getElementById('input-H').value) || 8.0);
+            const betaDeg = Math.min(89, Math.max(1, parseFloat(document.getElementById('input-beta').value) || 28));
+            const z = Math.max(0.1, parseFloat(document.getElementById('input-z').value) || 2.5);
+            const alphaDeg = Math.min(85, Math.max(1, parseFloat(document.getElementById('input-alpha').value) || 22));
+            const phiDeg = Math.max(0, parseFloat(document.getElementById('input-phi').value) || 0);
+            const c = method === 'infinite_granular' ? 0 : Math.max(0, parseFloat(document.getElementById('input-c').value) || 0);
+            const gamma = Math.max(1.0, parseFloat(document.getElementById('input-gamma').value) || 1.85);
+            const gammaSat = Math.max(gamma, parseFloat(document.getElementById('input-gamma-sat').value) || 2.05);
+            const waterCond = document.getElementById('input-water-cond').value;
+            const m = waterCond === 'seepage' ? parseFloat(document.getElementById('input-m').value) : (waterCond === 'submerged' ? 1.0 : 0);
+            const ru = waterCond === 'ru' ? parseFloat(document.getElementById('input-ru').value) : 0;
+            const fsReq = Math.max(1.0, parseFloat(document.getElementById('input-fs-req').value) || 1.50);
+
+            const beta = betaDeg * Math.PI / 180;
+            const phi = phiDeg * Math.PI / 180;
+            const alpha = alphaDeg * Math.PI / 180;
+
+            let FS = 0;
+            let tau = 0;
+            let tauF = 0;
+            let betaCritDeg = phiDeg;
+            let methodTitle = "";
+            let stepsHTML = "";
+
+            // Peso volumétrico efectivo según condición de agua
+            let gammaEffBlock = gamma;
+            let uPore = 0;
+
+            if (waterCond === 'dry') {
+                gammaEffBlock = gamma;
+                uPore = 0;
+            } else if (waterCond === 'seepage') {
+                gammaEffBlock = (1 - m) * gamma + m * gammaSat;
+                uPore = m * gammaW * z * Math.pow(Math.cos(beta), 2);
+            } else if (waterCond === 'submerged') {
+                gammaEffBlock = gammaSat - gammaW;
+                uPore = 0; // Usando peso sumergido gamma'
+            } else if (waterCond === 'ru') {
+                gammaEffBlock = gamma;
+                uPore = ru * gamma * z;
+            }
+
+            // ---------------------------------------------------------------------
+            // MÉTODO 1 Y 2: TALUD INFINITO (FRICCIONANTE O COHESIVO-FRICCIONANTE)
+            // ---------------------------------------------------------------------
+            if (method === 'infinite_granular' || method === 'infinite_cohesive') {
+                methodTitle = method === 'infinite_granular' ? "Talud Infinito (Suelo Friccionante c = 0)" : "Talud Infinito (Suelo Cohesivo-Friccionante c - φ)";
+
+                const sigmaN = gammaEffBlock * z * Math.pow(Math.cos(beta), 2);
+                const sigmaEff = Math.max(0, sigmaN - uPore);
+                tau = gammaEffBlock * z * Math.sin(beta) * Math.cos(beta);
+                tauF = c + sigmaEff * Math.tan(phi);
+                FS = tau > 0 ? (tauF / tau) : 99.9;
+
+                // Cálculo de ángulo crítico máximo admisible para FS_req
+                if (method === 'infinite_granular') {
+                    let reductionFactor = 1.0;
+                    if (waterCond === 'seepage') {
+                        reductionFactor = (gammaEffBlock - m * gammaW) / gammaEffBlock;
+                    } else if (waterCond === 'ru') {
+                        reductionFactor = Math.max(0.05, 1 - ru / Math.pow(Math.cos(beta), 2));
+                    }
+                    const tanBetaMax = reductionFactor * (Math.tan(phi) / fsReq);
+                    betaCritDeg = Math.atan(Math.max(0, tanBetaMax)) * 180 / Math.PI;
+                } else {
+                    // Búsqueda numérica rápida de betaCrit para c-phi
+                    let foundBeta = 1;
+                    for (let b = 1; b <= 89; b += 0.25) {
+                        const br = b * Math.PI / 180;
+                        const sN = gammaEffBlock * z * Math.pow(Math.cos(br), 2);
+                        const uP = waterCond === 'seepage' ? m * gammaW * z * Math.pow(Math.cos(br), 2) : (waterCond === 'ru' ? ru * gamma * z : 0);
+                        const tA = gammaEffBlock * z * Math.sin(br) * Math.cos(br);
+                        const tR = c + Math.max(0, sN - uP) * Math.tan(phi);
+                        if (tR / tA >= fsReq) foundBeta = b;
+                        else break;
+                    }
+                    betaCritDeg = foundBeta;
+                }
+
+                stepsHTML = `
+                    <div class="formula-box p-3 rounded-r-lg text-xs sm:text-sm">
+                        <div class="font-bold text-slate-900 mb-1">1. Ecuación General de Talud Infinito (Mohr-Coulomb):</div>
+                        <div>FS = [ c' + (γ·z·cos²β - u)·tan(φ') ] / [ γ·z·sen(β)·cos(β) ]</div>
+                    </div>
+                    <div class="space-y-2 text-xs sm:text-sm">
+                        <p><strong>2. Esfuerzo normal total (σ) y presión de poro (u) en el plano z = ${z.toFixed(2)} m:</strong></p>
+                        <p class="font-mono bg-slate-50 p-2 rounded border border-slate-200">
+                            σ = γ_bloque · z · cos²(β) = ${gammaEffBlock.toFixed(2)} · ${z.toFixed(2)} · cos²(${betaDeg}°) = <strong>${sigmaN.toFixed(3)} ${uStress}</strong><br>
+                            u = <strong>${uPore.toFixed(3)} ${uStress}</strong> &nbsp;→&nbsp; Esfuerzo efectivo σ' = σ - u = <strong>${sigmaEff.toFixed(3)} ${uStress}</strong>
+                        </p>
+                        <p><strong>3. Esfuerzo cortante actuante (τ) vs. Resistencia al corte (τ<sub>f</sub>):</strong></p>
+                        <p class="font-mono bg-slate-50 p-2 rounded border border-slate-200">
+                            τ = ${gammaEffBlock.toFixed(2)} · ${z.toFixed(2)} · sen(${betaDeg}°) · cos(${betaDeg}°) = <strong>${tau.toFixed(3)} ${uStress}</strong><br>
+                            τ<sub>f</sub> = ${c.toFixed(2)} + (${sigmaEff.toFixed(3)}) · tan(${phiDeg}°) = <strong>${tauF.toFixed(3)} ${uStress}</strong>
+                        </p>
+                        <p><strong>4. Cálculo del Factor de Seguridad (FS):</strong></p>
+                        <p class="font-mono bg-sky-50 text-sky-950 p-2.5 rounded border border-sky-200 font-bold">
+                            FS = τ<sub>f</sub> / τ = ${tauF.toFixed(3)} / ${tau.toFixed(3)} = ${FS.toFixed(3)}
+                        </p>
+                    </div>
+                `;
+            }
+
+            // ---------------------------------------------------------------------
+            // MÉTODO 3: MÉTODO SUECO / FELLENIUS (DOVELA REPRESENTATIVA)
+            // ---------------------------------------------------------------------
+            else if (method === 'fellenius') {
+                methodTitle = "Método Sueco / Fellenius (Falla Circular)";
+                const bWidth = 1.0; // Ancho unitario de dovela b = 1.0 m
+                const W = gammaEffBlock * z * bWidth;
+                const lBase = bWidth / Math.cos(alpha);
+                const uBase = waterCond === 'seepage' ? (m * gammaW * z) : (waterCond === 'ru' ? (ru * gamma * z) : 0);
+                const N_eff = Math.max(0, W * Math.cos(alpha) - uBase * lBase);
+                const T_act = W * Math.sin(alpha);
+                const R_res = c * lBase + N_eff * Math.tan(phi);
+
+                tau = T_act / lBase;
+                tauF = R_res / lBase;
+                FS = T_act > 0 ? (R_res / T_act) : 99.9;
+                betaCritDeg = Math.min(85, phiDeg * (1 / Math.sqrt(fsReq)) + (c > 0 ? 6 : 0));
+
+                stepsHTML = `
+                    <div class="formula-box p-3 rounded-r-lg text-xs sm:text-sm">
+                        <div class="font-bold text-slate-900 mb-1">1. Ecuación de Fellenius (Método Ordinario de Dovelas):</div>
+                        <div>FS = Σ [ c'·Δl + (W·cos(α) - u·Δl)·tan(φ') ] / Σ [ W·sen(α) ]</div>
+                    </div>
+                    <div class="space-y-2 text-xs sm:text-sm">
+                        <p><strong>2. Geometría y peso de dovela crítica (ancho unitario b = 1.0 m, h = ${z.toFixed(2)} m, α = ${alphaDeg}°):</strong></p>
+                        <p class="font-mono bg-slate-50 p-2 rounded border border-slate-200">
+                            W = γ · h · b = ${gammaEffBlock.toFixed(2)} · ${z.toFixed(2)} · 1.0 = <strong>${W.toFixed(3)} ${units === 'metric' ? 't/m' : 'kN/m'}</strong><br>
+                            Longitud de arco de dovela: Δl = b / cos(α) = 1.0 / cos(${alphaDeg}°) = <strong>${lBase.toFixed(3)} m</strong>
+                        </p>
+                        <p><strong>3. Fuerzas actuantes (T) y resistentes (R) en la base del círculo:</strong></p>
+                        <p class="font-mono bg-slate-50 p-2 rounded border border-slate-200">
+                            Fuerza tangencial motora: T = W·sen(${alphaDeg}°) = <strong>${T_act.toFixed(3)} ${units === 'metric' ? 't/m' : 'kN/m'}</strong><br>
+                            Fuerza normal efectiva: N' = W·cos(${alphaDeg}°) - u·Δl = <strong>${N_eff.toFixed(3)} ${units === 'metric' ? 't/m' : 'kN/m'}</strong><br>
+                            Fuerza resistente: R = c·Δl + N'·tan(${phiDeg}°) = <strong>${R_res.toFixed(3)} ${units === 'metric' ? 't/m' : 'kN/m'}</strong>
+                        </p>
+                        <p class="font-mono bg-sky-50 text-sky-950 p-2.5 rounded border border-sky-200 font-bold">
+                            FS = R / T = ${R_res.toFixed(3)} / ${T_act.toFixed(3)} = ${FS.toFixed(3)}
+                        </p>
+                    </div>
+                `;
+            }
+
+            // ---------------------------------------------------------------------
+            // MÉTODO 4: MÉTODO DE TAYLOR (NÚMERO DE ESTABILIDAD Ns)
+            // ---------------------------------------------------------------------
+            else if (method === 'taylor') {
+                methodTitle = "Método de Taylor (Ábacos / Número de Estabilidad Ns)";
+                // Aproximación analítica calibrada de los ábacos de Taylor (1937/1948)
+                const phiEff = waterCond === 'seepage' ? Math.atan(((gammaEffBlock - m * gammaW) / gammaEffBlock) * Math.tan(phi)) : (waterCond === 'ru' ? Math.atan((1 - ru) * Math.tan(phi)) : phi);
+                const phiEffDeg = phiEff * 180 / Math.PI;
+                
+                // Número de estabilidad m_Taylor = c / (gamma * H * FS)
+                // Si phi = 0, m_Taylor ≈ 0.181 para beta < 53°; si phi > 0 se reduce con phi y beta
+                let mTaylor = 0.181;
+                if (betaDeg > 53 && phiEffDeg === 0) {
+                    mTaylor = 0.181 + (betaDeg - 53) * 0.0022;
+                } else {
+                    const factorBeta = Math.sin(beta) * (1 - Math.cos(beta - phiEff));
+                    mTaylor = Math.max(0.015, 0.26 * Math.pow(betaDeg / 90, 1.35) * Math.exp(-0.048 * phiEffDeg));
+                }
+
+                const cEffective = Math.max(0.05, c); // Taylor requiere cohesión > 0 para Ns finito
+                const Ns = (gammaEffBlock * H) / cEffective;
+                FS = (1 / (mTaylor * Ns)) + (Math.tan(phiEff) / Math.tan(beta)) * 0.65;
+                if (c === 0) {
+                    FS = Math.tan(phiEff) / Math.tan(beta);
+                }
+
+                tau = (gammaEffBlock * H) * mTaylor;
+                tauF = tau * FS;
+                betaCritDeg = Math.min(85, Math.max(10, betaDeg * (FS / fsReq)));
+
+                stepsHTML = `
+                    <div class="formula-box p-3 rounded-r-lg text-xs sm:text-sm">
+                        <div class="font-bold text-slate-900 mb-1">1. Formulación de Taylor (Número de Estabilidad N<sub>s</sub>):</div>
+                        <div>N<sub>s</sub> = (γ · H) / c &nbsp;&nbsp;|&nbsp;&nbsp; m<sub>Taylor</sub> = c / (γ · H · FS)</div>
+                    </div>
+                    <div class="space-y-2 text-xs sm:text-sm">
+                        <p><strong>2. Parámetros adimensionales del ábaco de Taylor (β = ${betaDeg}°, φ<sub>eq</sub> = ${phiEffDeg.toFixed(1)}°):</strong></p>
+                        <p class="font-mono bg-slate-50 p-2 rounded border border-slate-200">
+                            Factor de estabilidad de Taylor interpolado: m<sub>Taylor</sub> = <strong>${mTaylor.toFixed(4)}</strong><br>
+                            Número de estabilidad del talud: N<sub>s</sub> = (${gammaEffBlock.toFixed(2)} · ${H.toFixed(2)}) / ${cEffective.toFixed(2)} = <strong>${Ns.toFixed(2)}</strong>
+                        </p>
+                        <p><strong>3. Factor de Seguridad Global por Taylor:</strong></p>
+                        <p class="font-mono bg-sky-50 text-sky-950 p-2.5 rounded border border-sky-200 font-bold">
+                            FS = ${FS.toFixed(3)} &nbsp;(Altura crítica H<sub>crít</sub> = ${(H * FS).toFixed(2)} m)
+                        </p>
+                    </div>
+                `;
+            }
+
+            // Actualizar KPIs y Banner de Estado
+            updateResultBanner(FS, fsReq, betaCritDeg, tau, tauF, uStress, methodTitle);
+            document.getElementById('calculation-steps').innerHTML = stepsHTML;
+
+            // Dibujar Esquema SVG Dinámico
+            drawSlopeSVG({
+                H, betaDeg, z, phiDeg, c, gammaEffBlock, waterCond, m, ru, FS, fsReq, method, uStress
+            });
+        }
+
+        function updateResultBanner(FS, fsReq, betaCritDeg, tau, tauF, uStress, methodTitle) {
+            const banner = document.getElementById('result-banner');
+            const badge = document.getElementById('status-badge');
+            const summary = document.getElementById('res-summary-text');
+
+            document.getElementById('res-fs').textContent = FS.toFixed(2);
+            document.getElementById('res-fs-req').textContent = fsReq.toFixed(2);
+            document.getElementById('res-beta-crit').textContent = `${betaCritDeg.toFixed(2)}°`;
+            document.getElementById('res-shear-ratio').textContent = `${tauF.toFixed(2)} / ${tau.toFixed(2)} ${uStress}`;
+            document.getElementById('svg-method-label').textContent = methodTitle;
+
+            banner.classList.remove('border-emerald-500', 'border-amber-500', 'border-rose-500');
+            badge.classList.remove('bg-emerald-100', 'text-emerald-800', 'bg-amber-100', 'text-amber-800', 'bg-rose-100', 'text-rose-800');
+
+            if (FS >= fsReq) {
+                banner.classList.add('border-emerald-500');
+                badge.classList.add('bg-emerald-100', 'text-emerald-800');
+                badge.textContent = "ESTABLE (Cumple FS)";
+                summary.textContent = `Diseño geotécnico seguro: El Factor de Seguridad (FS = ${FS.toFixed(2)}) supera el mínimo requerido (${fsReq.toFixed(2)}).`;
+            } else if (FS >= 1.0) {
+                banner.classList.add('border-amber-500');
+                badge.classList.add('bg-amber-100', 'text-amber-800');
+                badge.textContent = "PRECAUCIÓN (1.0 ≤ FS < FS_req)";
+                summary.textContent = `Equilibrio marginal: El talud no colapsa inmediatamente, pero no cumple FS ≥ ${fsReq.toFixed(2)}. Se recomienda abatir β ≤ ${betaCritDeg.toFixed(1)}° o mejorar drenaje.`;
+            } else {
+                banner.classList.add('border-rose-500');
+                badge.classList.add('bg-rose-100', 'text-rose-800');
+                badge.textContent = "INESTABLE / FALLA (FS < 1.0)";
+                summary.textContent = `¡Riesgo crítico de deslizamiento! El esfuerzo cortante actuante supera la resistencia del suelo. Abatir talud a β ≤ ${betaCritDeg.toFixed(1)}°.`;
+            }
+        }
+
+        // =========================================================================
+        // 5. RENDERIZADO GRÁFICO DINÁMICO EN SVG (ESQUEMA Y VECTORES)
+        // =========================================================================
+        function drawSlopeSVG(data) {
+            const svg = document.getElementById('slope-svg');
+            const { H, betaDeg, z, phiDeg, c, waterCond, m, ru, FS, fsReq, method } = data;
+
+            // Coordenadas base del lienzo 700 x 360
+            const topY = 75;
+            const botY = 285;
+            const heightPx = botY - topY; // 210 px representan altura H
+
+            // Calcular proyección horizontal en píxeles (limitada para mantener estética legible)
+            const betaRad = betaDeg * Math.PI / 180;
+            let runPx = heightPx / Math.tan(betaRad);
+            runPx = Math.max(55, Math.min(340, runPx));
+
+            const crownX = 180;
+            const toeX = crownX + runPx;
+
+            // Color de estado para etiquetas
+            const statusColor = FS >= fsReq ? '#059669' : (FS >= 1.0 ? '#d97706' : '#dc2626');
+            const statusBg = FS >= fsReq ? '#ecfdf5' : (FS >= 1.0 ? '#fffbeb' : '#fef2f2');
+
+            // Profundidad de plano de falla en píxeles
+            const zRatio = Math.min(0.45, Math.max(0.12, z / H));
+            const zPx = heightPx * zRatio;
+
+            // Línea paralela al talud (plano de falla infinito)
+            const failCrownX = crownX - zPx * Math.sin(betaRad) * 0.4;
+            const failTopY = topY + zPx * Math.cos(betaRad);
+            const failToeX = toeX - zPx * Math.sin(betaRad);
+            const failBotY = botY;
+
+            // Nivel freático (si aplica)
+            let waterSVG = '';
+            if (waterCond === 'submerged') {
+                waterSVG = `
+                    <rect x="${crownX}" y="${topY - 12}" width="${680 - crownX}" height="${botY - topY + 12}" fill="#0ea5e9" fill-opacity="0.16"/>
+                    <line x1="${crownX - 20}" y1="${topY - 12}" x2="680" y2="${topY - 12}" stroke="#0284c7" stroke-width="2" stroke-dasharray="6,4"/>
+                    <text x="540" y="${topY - 18}" fill="#0369a1" font-size="11" font-weight="bold" font-family="Inter">Nivel de Agua (Sumergido)</text>
+                `;
+            } else if (waterCond === 'seepage' && m > 0) {
+                const wOffset = zPx * (1 - m);
+                const wTopY = topY + wOffset * Math.cos(betaRad);
+                const wToeX = toeX - wOffset * Math.sin(betaRad);
+                waterSVG = `
+                    <polygon points="30,${wTopY} ${crownX},${wTopY} ${wToeX},${botY} ${failToeX},${botY} ${crownX},${failTopY} 30,${failTopY}" fill="#0ea5e9" fill-opacity="0.22"/>
+                    <line x1="30" y1="${wTopY}" x2="${crownX}" y2="${wTopY}" stroke="#0284c7" stroke-width="2" stroke-dasharray="6,3"/>
+                    <line x1="${crownX}" y1="${wTopY}" x2="${wToeX}" y2="${botY}" stroke="#0284c7" stroke-width="2" stroke-dasharray="6,3"/>
+                    <text x="42" y="${wTopY - 6}" fill="#0369a1" font-size="10.5" font-weight="bold" font-family="Inter">N.A.F. Flujo Paralelo (m=${m.toFixed(2)})</text>
+                `;
+            } else if (waterCond === 'ru' && ru > 0) {
+                waterSVG = `
+                    <text x="42" y="${topY + 22}" fill="#0369a1" font-size="11" font-weight="bold" font-family="Inter">Presión de poro activa: r_u = ${ru.toFixed(2)}</text>
+                `;
+            }
+
+            // Superficie de falla (Plana para talud infinito, Circular para Fellenius/Taylor)
+            let failureSurfaceSVG = '';
+            if (method === 'infinite_granular' || method === 'infinite_cohesive') {
+                failureSurfaceSVG = `
+                    <line x1="30" y1="${failTopY}" x2="${crownX}" y2="${failTopY}" stroke="#dc2626" stroke-width="2" stroke-dasharray="6,4"/>
+                    <line x1="${crownX}" y1="${failTopY}" x2="${failToeX}" y2="${botY}" stroke="#dc2626" stroke-width="2.5" stroke-dasharray="7,4"/>
+                    <!-- Cota profundidad z -->
+                    <line x1="${crownX + runPx*0.35}" y1="${topY + runPx*0.35*Math.tan(betaRad)}" x2="${crownX + runPx*0.35 - zPx*Math.sin(betaRad)}" y2="${topY + runPx*0.35*Math.tan(betaRad) + zPx*Math.cos(betaRad)}" stroke="#0f172a" stroke-width="1.5"/>
+                    <text x="${crownX + runPx*0.35 + 6}" y="${topY + runPx*0.35*Math.tan(betaRad) + 12}" fill="#0f172a" font-size="11" font-weight="bold" font-family="JetBrains Mono">z=${z}m</text>
+                `;
+            } else {
+                const startArcX = crownX - 45;
+                const ctrlX = crownX + runPx * 0.25;
+                const ctrlY = botY + 35;
+                failureSurfaceSVG = `
+                    <path d="M ${startArcX},${topY} Q ${ctrlX},${ctrlY} ${toeX},${botY}" fill="none" stroke="#dc2626" stroke-width="2.8" stroke-dasharray="8,4"/>
+                    <text x="${ctrlX - 25}" y="${botY - 12}" fill="#dc2626" font-size="11" font-weight="bold" font-family="Inter">Arco Circular de Falla</text>
+                `;
+            }
+
+            // Punto medio de la cara del talud para vectores de fuerza
+            const midX = crownX + runPx * 0.52;
+            const midY = topY + heightPx * 0.52;
+
+            svg.innerHTML = `
+                <defs>
+                    <pattern id="groundHatch" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                        <line x1="0" y1="0" x2="0" y2="14" stroke="#92400e" stroke-width="1" opacity="0.22"/>
+                    </pattern>
+                    <marker id="vecRed" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
+                        <path d="M0,0 L8,4 L0,8 Z" fill="#dc2626" />
+                    </marker>
+                    <marker id="vecGreen" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
+                        <path d="M0,0 L8,4 L0,8 Z" fill="#059669" />
+                    </marker>
+                    <marker id="vecDark" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
+                        <path d="M0,0 L8,4 L0,8 Z" fill="#0f172a" />
+                    </marker>
+                </defs>
+
+                <!-- Masa del Talud -->
+                <polygon points="30,${topY} ${crownX},${topY} ${toeX},${botY} 680,${botY} 680,335 30,335" fill="#fef3c7" stroke="#b45309" stroke-width="2.5"/>
+                <polygon points="30,${topY} ${crownX},${topY} ${toeX},${botY} 680,${botY} 680,335 30,335" fill="url(#groundHatch)"/>
+
+                <!-- Capa de Agua si existe -->
+                ${waterSVG}
+
+                <!-- Superficie de Falla -->
+                ${failureSurfaceSVG}
+
+                <!-- Vectores de Fuerzas en el Bloque / Dovela -->
+                <!-- Vector Peso W -->
+                <line x1="${midX}" y1="${midY + 8}" x2="${midX}" y2="${midY + 58}" stroke="#0f172a" stroke-width="2.2" marker-end="url(#vecDark)"/>
+                <text x="${midX + 6}" y="${midY + 54}" fill="#0f172a" font-size="11" font-weight="bold" font-family="JetBrains Mono">W</text>
+
+                <!-- Vector Cortante Actuante T (hacia abajo paralelo al talud) -->
+                <line x1="${midX}" y1="${midY + 8}" x2="${midX + 36*Math.cos(betaRad)}" y2="${midY + 8 + 36*Math.sin(betaRad)}" stroke="#dc2626" stroke-width="2.2" marker-end="url(#vecRed)"/>
+                <text x="${midX + 38*Math.cos(betaRad)}" y="${midY + 22 + 36*Math.sin(betaRad)}" fill="#dc2626" font-size="11" font-weight="bold" font-family="JetBrains Mono">τ</text>
+
+                <!-- Vector Resistencia al Corte tau_f (hacia arriba paralelo al talud) -->
+                <line x1="${midX}" y1="${midY + 8}" x2="${midX - 36*Math.cos(betaRad)}" y2="${midY + 8 - 36*Math.sin(betaRad)}" stroke="#059669" stroke-width="2.2" marker-end="url(#vecGreen)"/>
+                <text x="${midX - 48*Math.cos(betaRad)}" y="${midY - 2 - 36*Math.sin(betaRad)}" fill="#059669" font-size="11" font-weight="bold" font-family="JetBrains Mono">τf</text>
+
+                <!-- Cota Vertical de Altura H -->
+                <line x1="${crownX}" y1="${topY}" x2="625" y2="${topY}" stroke="#94a3b8" stroke-width="1" stroke-dasharray="4,4"/>
+                <line x1="615" y1="${topY}" x2="615" y2="${botY}" stroke="#0f172a" stroke-width="1.5"/>
+                <line x1="608" y1="${topY}" x2="622" y2="${topY}" stroke="#0f172a" stroke-width="1.5"/>
+                <line x1="608" y1="${botY}" x2="622" y2="${botY}" stroke="#0f172a" stroke-width="1.5"/>
+                <rect x="585" y="${(topY + botY)/2 - 12}" width="60" height="24" rx="5" fill="#0f172a"/>
+                <text x="615" y="${(topY + botY)/2 + 4}" fill="#ffffff" font-size="11" font-weight="bold" text-anchor="middle" font-family="JetBrains Mono">H=${H.toFixed(1)}m</text>
+
+                <!-- Arco e Indicador de Ángulo Beta -->
+                <path d="M ${toeX - 42},${botY} A 42,42 0 0,1 ${toeX - 42*Math.cos(betaRad)},${botY - 42*Math.sin(betaRad)}" fill="none" stroke="#0284c7" stroke-width="2.2"/>
+                <text x="${toeX - 88}" y="${botY - 10}" fill="#0284c7" font-size="12" font-weight="bold" font-family="JetBrains Mono">β=${betaDeg.toFixed(1)}°</text>
+
+                <!-- Tarjeta Flotante de Parámetros y FS en el SVG -->
+                <rect x="425" y="16" width="255" height="50" rx="8" fill="${statusBg}" stroke="${statusColor}" stroke-width="1.5"/>
+                <text x="438" y="36" fill="#0f172a" font-size="11.5" font-weight="bold" font-family="JetBrains Mono">
+                    φ=${phiDeg}° | c=${c} ${data.uStress}
+                </text>
+                <text x="438" y="54" fill="${statusColor}" font-size="12.5" font-weight="extrabold" font-family="JetBrains Mono">
+                    FS = ${FS.toFixed(2)} (Req: ${fsReq.toFixed(2)})
+                </text>
+            `;
+        }
+
+        // =========================================================================
+        // 6. COPIAR MEMORIA DE CÁLCULO AL PORTAPAPELES
+        // =========================================================================
+        function copyCalculationMemory() {
+            const stepsText = document.getElementById('calculation-steps').innerText;
+            const fsVal = document.getElementById('res-fs').textContent;
+            const statusVal = document.getElementById('status-badge').textContent;
+            const fullText = `GEOSLOPE PRO - MEMORIA DE CÁLCULO\nFactor de Seguridad: FS = ${fsVal} (${statusVal})\n\n${stepsText}`;
+
+            const tempArea = document.createElement('textarea');
+            tempArea.value = fullText;
+            document.body.appendChild(tempArea);
+            tempArea.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempArea);
+
+            const btnText = document.getElementById('copy-btn-text');
+            btnText.textContent = "¡Copiado!";
+            setTimeout(() => { btnText.textContent = "Copiar Memoria"; }, 2000);
+        }
+    </script>
+</body>
+</html>
